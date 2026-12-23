@@ -1,4 +1,9 @@
-import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client.js';
 import { Observable, Subject } from 'rxjs';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { AuditQueryDto } from './dtos/audit-query.dto.js';
@@ -29,6 +34,14 @@ interface AuditActionInput {
   methode: string;
   route: string;
   cibleId: string | null;
+}
+
+const LIMITE_EXPORT_AUDIT = 10_000;
+
+function celluleCsv(value: string | number | Date | null): string {
+  const texte = value instanceof Date ? value.toISOString() : String(value ?? '');
+  const securise = /^[\t\r ]*[=+\-@]/.test(texte) ? `'${texte}` : texte;
+  return `"${securise.replace(/"/g, '""')}"`;
 }
 
 @Injectable()
@@ -99,26 +112,7 @@ export class AuditService {
   }
 
   async listActions(query: AuditQueryDto) {
-    const q = query.q?.trim();
-    const where = {
-      ...(query.resultat ? { resultat: query.resultat } : {}),
-      ...(q
-        ? {
-            OR: [
-              { utilisateurNom: { contains: q, mode: 'insensitive' as const } },
-              {
-                utilisateurEmail: {
-                  contains: q,
-                  mode: 'insensitive' as const,
-                },
-              },
-              { methode: { contains: q, mode: 'insensitive' as const } },
-              { route: { contains: q, mode: 'insensitive' as const } },
-              { cibleId: { contains: q, mode: 'insensitive' as const } },
-            ],
-          }
-        : {}),
-    };
+    const where = this.buildWhere(query);
     const skip = (query.page - 1) * query.limit;
     const [total, items] = await Promise.all([
       this.prisma.journalAction.count({ where }),
@@ -144,6 +138,128 @@ export class AuditService {
     ]);
 
     return { items, total, page: query.page, limit: query.limit };
+  }
+
+  async exportActions(query: AuditQueryDto): Promise<string> {
+    const where = this.buildWhere(query);
+    const items = await this.prisma.journalAction.findMany({
+      where,
+      orderBy: [{ creeLe: 'desc' }, { id: 'desc' }],
+      take: LIMITE_EXPORT_AUDIT + 1,
+      select: {
+        id: true,
+        utilisateurNom: true,
+        utilisateurEmail: true,
+        methode: true,
+        route: true,
+        cibleId: true,
+        statutHttp: true,
+        resultat: true,
+        creeLe: true,
+        termineLe: true,
+      },
+    });
+    if (items.length > LIMITE_EXPORT_AUDIT) {
+      throw new BadRequestException(
+        `L’export est limité à ${LIMITE_EXPORT_AUDIT.toLocaleString('fr-FR')} lignes. Réduisez la période ou ajoutez des filtres.`,
+      );
+    }
+
+    const lignes = [
+      [
+        'ID',
+        'Date',
+        'Utilisateur',
+        'Courriel',
+        'Méthode',
+        'Route',
+        'Cible',
+        'Statut HTTP',
+        'Résultat',
+        'Terminé le',
+      ],
+      ...items.map((action) => [
+        action.id,
+        action.creeLe,
+        action.utilisateurNom,
+        action.utilisateurEmail,
+        action.methode,
+        action.route,
+        action.cibleId,
+        action.statutHttp,
+        action.resultat,
+        action.termineLe,
+      ]),
+    ];
+    return `\uFEFF${lignes
+      .map((ligne) => ligne.map(celluleCsv).join(';'))
+      .join('\r\n')}`;
+  }
+
+  private buildWhere(query: AuditQueryDto): Prisma.JournalActionWhereInput {
+    if (
+      query.dateDebut &&
+      query.dateFin &&
+      new Date(query.dateDebut) > new Date(query.dateFin)
+    ) {
+      throw new BadRequestException(
+        'La date de début doit être antérieure ou égale à la date de fin.',
+      );
+    }
+
+    const clauses: Prisma.JournalActionWhereInput[] = [];
+    const q = query.q?.trim();
+    const acteur = query.acteur?.trim();
+    const cible = query.cible?.trim();
+    if (q) {
+      clauses.push({
+        OR: [
+          { utilisateurNom: { contains: q, mode: 'insensitive' } },
+          { utilisateurEmail: { contains: q, mode: 'insensitive' } },
+          { methode: { contains: q, mode: 'insensitive' } },
+          { route: { contains: q, mode: 'insensitive' } },
+          { cibleId: { contains: q, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (acteur) {
+      clauses.push({
+        OR: [
+          { utilisateurNom: { contains: acteur, mode: 'insensitive' } },
+          { utilisateurEmail: { contains: acteur, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (query.methode?.trim()) {
+      clauses.push({
+        methode: { equals: query.methode.trim(), mode: 'insensitive' },
+      });
+    }
+    if (cible) {
+      clauses.push({
+        OR: [
+          { route: { contains: cible, mode: 'insensitive' } },
+          { cibleId: { contains: cible, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (query.dateDebut || query.dateFin) {
+      clauses.push({
+        creeLe: {
+          ...(query.dateDebut
+            ? { gte: new Date(query.dateDebut) }
+            : {}),
+          ...(query.dateFin
+            ? { lte: new Date(query.dateFin) }
+            : {}),
+        },
+      });
+    }
+
+    return {
+      ...(query.resultat ? { resultat: query.resultat } : {}),
+      ...(clauses.length > 0 ? { AND: clauses } : {}),
+    };
   }
 
   async listUserSessions() {

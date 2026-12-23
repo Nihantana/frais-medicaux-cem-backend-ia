@@ -128,6 +128,13 @@ function creerService(configuration: ConfigurationTest) {
     categorieActe: { nomCategorie: 'Catégorie de test' },
     regime: RegimeActe.NORMAL,
   };
+  const facture = {
+    id: 30,
+    statut: StatutFacture.ENREGISTREE,
+    dateCloture: null,
+    refSociale: 'REF-30',
+    prestataire: { nom: 'Établissement 30' },
+  };
   const lignes = (configuration.lignes ?? []).map((ligne, index) => ({
     id: index + 1,
     factureGlobaleId: index + 30,
@@ -183,11 +190,17 @@ function creerService(configuration: ConfigurationTest) {
     );
   };
   const prisma = {
+    factureGlobale: {
+      findUnique: vi.fn().mockResolvedValue(facture),
+    },
     beneficiaire: {
       findUnique: vi.fn().mockResolvedValue(beneficiaire),
     },
     acte: { findUnique: vi.fn().mockResolvedValue(acte) },
-    ligneSuivi: { findMany: vi.fn().mockResolvedValue(lignes) },
+    ligneSuivi: {
+      create: vi.fn().mockResolvedValue({}),
+      findMany: vi.fn().mockResolvedValue(lignes),
+    },
     plafond: {
       findFirst: vi.fn(async (query: Parameters<typeof plafondMatching>[0]) =>
         plafondMatching(query),
@@ -243,6 +256,26 @@ function creerService(configuration: ConfigurationTest) {
 }
 
 describe('SuiviService - représentation des feuilles T5_x', () => {
+  it('permet de créer une ligne T5_x avant la validation de la facture', async () => {
+    const { service, prisma } = creerService({
+      annuel: { unite: UnitePlafond.MONTANT, valeur: '1000000' },
+    });
+
+    await service.creer(
+      30,
+      { id: 5, permissions: ['suivi-creer'] },
+      {
+        libelle: 'Consultation',
+        dateActe: '2026-01-15',
+        idp: 'IDP-15',
+        acteId: 6,
+        montantActe: 25_000,
+      },
+    );
+
+    expect(prisma.ligneSuivi.create).toHaveBeenCalledOnce();
+  });
+
   it('partage le plafond annuel de catégorie entre deux actes malgré un plafond propre à l’un d’eux', async () => {
     const { service } = creerService({
       annuel: { unite: UnitePlafond.MONTANT, valeur: '900000' },

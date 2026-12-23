@@ -31,6 +31,7 @@
     "seed:actes-plafonds": "tsc -p tsconfig.seed-actes-plafonds.json && node dist-seed-actes-plafonds/scripts/seed-actes-plafonds.js",
     "seed:regles-prise-en-charge": "tsc -p tsconfig.seed-regles-prise-en-charge.json && node dist-seed-regles-prise-en-charge/scripts/seed-regles-prise-en-charge.js",
     "seed:lieux-prestataires": "tsc -p tsconfig.seed-lieux-prestataires.json && node dist-seed-lieux-prestataires/scripts/seed-lieux-prestataires.js",
+    "import:prestataires": "npm run build && node scripts/import-prestataires-excel.mjs",
     "audit:permissions": "node scripts/audit-permissions.mjs"
   },
   "dependencies": {

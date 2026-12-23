@@ -23,6 +23,20 @@ test
 /node_modules
 /build
 /test
+!/test/
+/test/*
+!/test/auth/
+/test/auth/*
+!/test/auth/authorization.service.spec.ts
+!/test/utilisateur/
+/test/utilisateur/*
+!/test/utilisateur/utilisateur.service.spec.ts
+!/test/utilisateur/permission-expiration.service.spec.ts
+!/test/facturation/
+/test/facturation/*
+!/test/facturation/shared/
+/test/facturation/shared/*
+!/test/facturation/shared/notification-facture.service.spec.ts
 /keycloak
 # TypeScript build cache
 *.tsbuildinfo

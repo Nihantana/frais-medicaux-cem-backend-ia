@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../../../generated/prisma/client.js';
@@ -33,6 +34,7 @@ import { FactureClotureService } from '../../shared/facture-cloture.service.js';
 import type { StatutRapprochementFacture } from '../individuelle/facture-individuelle.service.js';
 import { MouvementFactureService } from '../../shared/mouvement-facture.service.js';
 import type { NouveauMouvementFacture } from '../../shared/mouvement-facture.service.js';
+import { FactureActualisationGateway } from '../../shared/facture-actualisation.gateway.js';
 import {
   ActionFacture,
   FactureWorkflowService,
@@ -177,6 +179,8 @@ export class FactureGlobaleService {
     private readonly factureCalculService: FactureCalculService,
     private readonly factureIndividuelleService: FactureIndividuelleService,
     private readonly cloture: FactureClotureService = new FactureClotureService(),
+    @Optional()
+    private readonly actualisation?: FactureActualisationGateway,
   ) {}
 
   async lister(
@@ -387,7 +391,7 @@ export class FactureGlobaleService {
       throw erreur;
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const refSociale = await this.refSocialService.genererProchaine(
         tx,
         annee,
@@ -440,6 +444,8 @@ export class FactureGlobaleService {
 
       return { ...facture, avertissements };
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   async retourPrestataire(
@@ -464,7 +470,7 @@ export class FactureGlobaleService {
     donnees: EnvoiValidationDto,
     options: OptionsActionFacture = {},
   ): Promise<FactureWorkflowLue> {
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const factureAvantControle = await this.obtenirDansTransaction(tx, id);
       this.cloture.verifierNonCloturee(factureAvantControle.dateCloture);
       this.factureWorkflowService.determinerTransition(
@@ -517,6 +523,8 @@ export class FactureGlobaleService {
         options,
       );
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   async valider(
@@ -525,7 +533,7 @@ export class FactureGlobaleService {
     donnees: ValidationFactureDto,
     options: OptionsActionFacture = {},
   ): Promise<FactureWorkflowLue> {
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const factureAvantControle = await this.obtenirDansTransaction(tx, id);
       this.factureWorkflowService.determinerTransition(
         factureAvantControle.statut,
@@ -551,6 +559,8 @@ export class FactureGlobaleService {
         options,
       );
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   async retournerCorrection(
@@ -559,7 +569,7 @@ export class FactureGlobaleService {
     donnees: RemarqueObligatoireDto,
     options: OptionsActionFacture = {},
   ): Promise<FactureWorkflowLue> {
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const facture = await this.obtenirDansTransaction(tx, id);
       this.cloture.verifierNonCloturee(facture.dateCloture);
       return this.effectuerTransitionDansTransaction(
@@ -577,6 +587,8 @@ export class FactureGlobaleService {
         options,
       );
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   async sortir(
@@ -604,7 +616,7 @@ export class FactureGlobaleService {
     donnees: MotifObligatoireDto,
     options: OptionsActionFacture = {},
   ): Promise<FactureWorkflowLue> {
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const facture = await this.obtenirDansTransaction(tx, id);
       this.cloture.verifierNonCloturee(facture.dateCloture);
       if (
@@ -636,6 +648,8 @@ export class FactureGlobaleService {
         options,
       );
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   async validerSuppression(
@@ -665,7 +679,7 @@ export class FactureGlobaleService {
     donnees: RemarqueOptionnelleDto,
     options: OptionsActionFacture = {},
   ): Promise<FactureWorkflowLue> {
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const facture = await this.obtenirDansTransaction(tx, id);
       this.cloture.verifierNonCloturee(facture.dateCloture);
       if (facture.statutAvantSuppression === null)
@@ -688,6 +702,8 @@ export class FactureGlobaleService {
         options,
       );
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   async modifierInformations(
@@ -703,7 +719,7 @@ export class FactureGlobaleService {
         >
       >
   > {
-    return this.prisma.$transaction(async (tx) => {
+    const facture = await this.prisma.$transaction(async (tx) => {
       const facture = await this.obtenirDansTransaction(tx, id);
       this.cloture.verifierNonCloturee(facture.dateCloture);
       const dateRetourAction =
@@ -913,6 +929,8 @@ export class FactureGlobaleService {
             totalChargeAgent: parts.totalChargeAgent,
           };
     });
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   private async effectuerTransition(
@@ -926,7 +944,7 @@ export class FactureGlobaleService {
     modificationsFacture: Prisma.FactureGlobaleUncheckedUpdateManyInput = {},
     options: OptionsActionFacture = {},
   ): Promise<FactureWorkflowLue> {
-    return this.prisma.$transaction((tx) =>
+    const facture = await this.prisma.$transaction((tx) =>
       this.effectuerTransitionDansTransaction(
         tx,
         id,
@@ -938,6 +956,8 @@ export class FactureGlobaleService {
         options,
       ),
     );
+    this.actualisation?.publier({ factureId: facture.id, statut: facture.statut });
+    return facture;
   }
 
   private async effectuerTransitionDansTransaction(

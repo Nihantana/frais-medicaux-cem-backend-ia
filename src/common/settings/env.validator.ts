@@ -54,7 +54,10 @@ const validators = {
   OCR_LANGUAGE: str({ default: 'fra' }),
   OLLAMA_BASE_URL: str({ default: 'http://localhost:11434' }),
   OLLAMA_TEXT_MODEL: str({ default: 'qwen2.5-coder:3b' }),
+  OLLAMA_EXTRACTION_MODEL: str({ default: '' }),
+  OLLAMA_ASSISTANT_MODEL: str({ default: '' }),
   OLLAMA_EMBEDDING_MODEL: str({ default: 'bge-m3:latest' }),
+  OLLAMA_NUM_CTX: num({ default: 4096 }),
   OLLAMA_TIMEOUT_MS: num({ default: 120000 }),
 
   TRANSACTION_MAX_WAIT: num({ default: 10000 }),

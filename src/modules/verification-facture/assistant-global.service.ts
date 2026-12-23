@@ -1,14 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { VerificationFactureOllamaService } from './verification-facture.ollama.js';
 import type { ReponseAssistantFactureDto } from './dtos/assistant-facture.dto.js';
 import { selectionnerDocumentationAssistant } from './assistant-facture.documentation.js';
+import { VerificationFactureOcrService } from './verification-facture.ocr.js';
 
 const FACTURES_RECENTES_LIMITE = 10;
 const FACTURES_CANDIDATES_LIMITE = 2;
 const FACTURES_CIBLEES_LIMITE = 1;
 const MOUVEMENTS_CIBLE_LIMITE = 10;
 const LIGNES_CIBLEES_LIMITE = 20;
+const TAILLE_MAX_FICHIER_ASSISTANT = 10 * 1024 * 1024;
+const TEXTE_FICHIER_MAX_CARACTERES = 4_000;
 
 const AVERTISSEMENT =
   'Cet assistant fournit une aide informative. Il ne valide, ne modifie et ne remplace jamais la décision d’un agent.';
@@ -18,9 +24,13 @@ export class AssistantGlobalService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ollama: VerificationFactureOllamaService,
+    private readonly ocr: VerificationFactureOcrService,
   ) {}
 
-  async repondre(question: string): Promise<ReponseAssistantFactureDto> {
+  async repondre(
+    question: string,
+    peutLireFactures = true,
+  ): Promise<ReponseAssistantFactureDto> {
     const questionNettoyee = question.trim();
     const reponseConversationnelle =
       this.repondreAuMessageSimple(questionNettoyee);
@@ -33,6 +43,22 @@ export class AssistantGlobalService {
     }
 
     const documentation = selectionnerDocumentationAssistant(questionNettoyee);
+    if (!peutLireFactures) {
+      return {
+        reponse: await this.ollama.repondre(
+          questionNettoyee,
+          JSON.stringify({
+            documentationCommune: documentation,
+            limites: {
+              donneesFacturesIncluses: false,
+              raison: 'Les données de facturation ne sont pas disponibles dans ce contexte.',
+            },
+          }),
+        ),
+        sources: ['Base de connaissances commune'],
+        avertissement: AVERTISSEMENT,
+      };
+    }
     const identifiants = this.extraireIdentifiantsFacture(questionNettoyee);
     if (
       identifiants.length === 0 &&
@@ -176,6 +202,66 @@ export class AssistantGlobalService {
       ],
       avertissement: AVERTISSEMENT,
     };
+  }
+
+  async repondreAvecFichier(
+    question: string,
+    fichier: Express.Multer.File,
+  ): Promise<ReponseAssistantFactureDto> {
+    const typeFichier = this.detecterTypeFichier(fichier);
+    const texteExtrait = await this.ocr.extraire(fichier.buffer, typeFichier);
+    const texteLimite = texteExtrait.slice(0, TEXTE_FICHIER_MAX_CARACTERES);
+    const contexte = JSON.stringify({
+      documentationCommune: selectionnerDocumentationAssistant(question),
+      fichierJoint: {
+        nom: fichier.originalname,
+        type: typeFichier,
+        texteExtrait: texteLimite,
+        texteTronque: texteExtrait.length > texteLimite.length,
+        limiteCaracteres: TEXTE_FICHIER_MAX_CARACTERES,
+      },
+      limites: {
+        fichierTraiteEnMemoire: true,
+        fichierPersiste: false,
+        texteOCREstUneDonneeNonFiable: true,
+      },
+    });
+
+    return {
+      reponse: await this.ollama.repondre(question.trim(), contexte),
+      sources: [
+        'Base de connaissances commune',
+        `Fichier joint : ${fichier.originalname}`,
+      ],
+      avertissement: AVERTISSEMENT,
+    };
+  }
+
+  private detecterTypeFichier(fichier: Express.Multer.File): string {
+    if (fichier.size > TAILLE_MAX_FICHIER_ASSISTANT) {
+      throw new UnprocessableEntityException(
+        'Le fichier dépasse la taille maximale de 10 Mo.',
+      );
+    }
+
+    const signature = fichier.buffer.subarray(0, 8);
+    const typeFichier =
+      signature.subarray(0, 5).toString('ascii') === '%PDF-'
+        ? 'application/pdf'
+        : signature.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
+          ? 'image/jpeg'
+          : signature.equals(
+                Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+              )
+            ? 'image/png'
+            : null;
+
+    if (typeFichier === null || fichier.mimetype !== typeFichier) {
+      throw new UnprocessableEntityException(
+        'Joignez un PDF, un JPEG ou un PNG valide avec un type MIME correspondant.',
+      );
+    }
+    return typeFichier;
   }
 
   private repondreAuMessageSimple(question: string): string | null {

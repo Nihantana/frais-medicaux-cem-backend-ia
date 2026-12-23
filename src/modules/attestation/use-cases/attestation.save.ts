@@ -63,19 +63,17 @@ export class SaveAttestationUseCase {
                   prenom: beneficiary.prenom,
                   dateNaissance: beneficiary.dateNaissance,
                 };
-          if (
-            agentObject.agent.agentType == 'AGENT_ACTIF' &&
-            agentObject.agent.fonction &&
-            agentObject.agent.structureID
-          ) {
-            const structureObject = await this.structureRepository.findById(
-              agentObject.agent.structureID,
-              tx,
-            );
-            const nomAgence = structureObject.nomAgence;
-            const nomDirection = structureObject.nomDirection;
+          if (agentObject.agent.agentType === 'AGENT_ACTIF') {
+            const structureObject = agentObject.agent.structureID
+              ? await this.structureRepository.findById(
+                  agentObject.agent.structureID,
+                  tx,
+                )
+              : null;
+            const nomAgence = structureObject?.nomAgence ?? null;
+            const nomDirection = structureObject?.nomDirection ?? null;
 
-            const nomFonction = agentObject.agent.fonction;
+            const nomFonction = agentObject.agent.fonction ?? null;
             const agentData: AgentData = {
               sexe: agentObject.sexe,
               nom: agentObject.nom,

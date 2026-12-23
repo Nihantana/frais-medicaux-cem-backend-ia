@@ -3,6 +3,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   PayloadTooLargeException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import { PrismaService } from '../../../infrastructure/prisma/prisma.service.js'
 import { FileStorageService } from '../../../infrastructure/storage/file-storage.service.js';
 import { FactureClotureService } from '../shared/facture-cloture.service.js';
 import { MouvementFactureService } from '../shared/mouvement-facture.service.js';
+import { FactureActualisationGateway } from '../shared/facture-actualisation.gateway.js';
 
 const TAILLE_MAX_OCTETS = 10 * 1024 * 1024;
 const NOMBRE_MAX_PIECES = 20;
@@ -48,6 +50,8 @@ export class PieceJointeFactureService {
     private readonly stockage: FileStorageService,
     private readonly cloture: FactureClotureService = new FactureClotureService(),
     private readonly mouvements: MouvementFactureService = new MouvementFactureService(),
+    @Optional()
+    private readonly actualisation?: FactureActualisationGateway,
   ) {}
 
   async ajouter(
@@ -75,7 +79,7 @@ export class PieceJointeFactureService {
           });
 
     try {
-      const piece = await this.prisma.$transaction(async (tx) => {
+      const resultat = await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw<{ id: number }[]>`
           SELECT "id"
           FROM "facturation"."facture_globale"
@@ -137,9 +141,18 @@ export class PieceJointeFactureService {
           });
         }
 
-        return piece;
+        return {
+          piece,
+          statutModifie: facture.statut === StatutFacture.A_CORRIGER,
+        };
       });
-      return this.formater(piece);
+      if (resultat.statutModifie) {
+        this.actualisation?.publier({
+          factureId: factureId,
+          statut: StatutFacture.ENREGISTREE,
+        });
+      }
+      return this.formater(resultat.piece);
     } catch (error: unknown) {
       try {
         await this.stockage.deleteStoredFile(path);

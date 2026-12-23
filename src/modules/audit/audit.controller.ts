@@ -4,9 +4,15 @@ import {
   MessageEvent,
   Query,
   Sse,
+  StreamableFile,
   UseGuards,
 } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiProduces,
+  ApiTags,
+} from '@nestjs/swagger';
 import { interval, map, merge, Observable } from 'rxjs';
 import { KeycloakAuthGuard } from '../auth/keycloak-auth.guard.js';
 import { AdministrateurGuard } from '../utilisateur/guards/administrateur.guard.js';
@@ -20,6 +26,19 @@ import { RequirePermissions } from '../auth/authorization.decorators.js';
 @RequirePermissions('audit.read')
 export class AuditController {
   constructor(private readonly audit: AuditService) {}
+
+  @Get('actions/export')
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ description: 'Export CSV des actions filtrées.' })
+  async exportActions(
+    @Query() query: AuditQueryDto,
+  ): Promise<StreamableFile> {
+    const contenu = await this.audit.exportActions(query);
+    return new StreamableFile(Buffer.from(contenu, 'utf8'), {
+      type: 'text/csv; charset=utf-8',
+      disposition: 'attachment; filename="journal-audit.csv"',
+    });
+  }
 
   @Get('actions')
   @ApiOkResponse()

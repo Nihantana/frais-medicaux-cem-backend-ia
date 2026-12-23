@@ -116,4 +116,21 @@ export class AttestationController {
       disposition: `inline; filename="attestation-${id}.png"`,
     });
   }
+
+  @Get(':id/download')
+  @HttpCode(HttpStatus.OK)
+  @ApiProduces('application/pdf')
+  @ApiOkResponse({
+    description: 'Fichier PDF de l’attestation.',
+    schema: { type: 'string', format: 'binary' },
+  })
+  async download(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<StreamableFile> {
+    const pdf = await this.attestationPreviewUseCase.download(id);
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="attestation-${id}.pdf"`,
+    });
+  }
 }

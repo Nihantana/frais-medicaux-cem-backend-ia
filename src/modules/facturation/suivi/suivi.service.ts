@@ -17,7 +17,6 @@ import type { ActeurFacture } from '../factures/globale/facture-globale.service.
 import { ActionFacture } from '../shared/action-facture.js';
 import { FacturePermissionsService } from '../shared/facture-permissions.service.js';
 import { FactureClotureService } from '../shared/facture-cloture.service.js';
-import { VerificationFactureService } from '../../verification-facture/verification-facture.service.js';
 import {
   SuiviCalculService,
   type LigneSuiviCalculee,
@@ -184,7 +183,6 @@ export class SuiviService {
     private readonly calcul: SuiviCalculService,
     private readonly permissions: FacturePermissionsService,
     private readonly plafondResolution: PlafondResolutionService,
-    private readonly verification: VerificationFactureService,
     private readonly cloture: FactureClotureService = new FactureClotureService(),
   ) {}
 
@@ -297,7 +295,6 @@ export class SuiviService {
       '',
       acteur.permissions,
     );
-    await this.verification.verifierTraitementAutorise(idFacture);
     const dateActe = this.convertirDate(donnees.dateActe);
     this.verifierDatePasDansLeFutur(dateActe);
     const contexte = await this.resoudreNouvelleLigne(

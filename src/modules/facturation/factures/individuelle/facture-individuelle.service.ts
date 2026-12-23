@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '../../../../generated/prisma/client.js';
@@ -39,6 +40,7 @@ import type {
 import type { DetailConsommationT6Dto } from '../../dtos/consommation-t6.dto.js';
 import { VerificationFactureService } from '../../../verification-facture/verification-facture.service.js';
 import { PlafondResolutionService } from '../../../plafond/plafond-resolution.service.js';
+import { FactureActualisationGateway } from '../../shared/facture-actualisation.gateway.js';
 
 export interface LigneFactureCalculee {
   id: number;
@@ -148,6 +150,8 @@ export class FactureIndividuelleService {
     private readonly verification: VerificationFactureService,
     private readonly plafonds: PlafondResolutionService,
     private readonly cloture: FactureClotureService = new FactureClotureService(),
+    @Optional()
+    private readonly actualisation?: FactureActualisationGateway,
   ) {}
 
   async creer(
@@ -160,11 +164,16 @@ export class FactureIndividuelleService {
       '',
       acteur.permissions,
     );
-    return this.avecRetryNumLigne(() =>
+    const ligne = await this.avecRetryNumLigne(() =>
       this.prisma.$transaction((tx) =>
         this.creerDansTransaction(tx, idFacture, acteur, donnees),
       ),
     );
+    this.actualisation?.publier({
+      factureId: idFacture,
+      statut: StatutFacture.ENREGISTREE,
+    });
+    return ligne;
   }
 
   async modifier(
@@ -178,7 +187,7 @@ export class FactureIndividuelleService {
       '',
       acteur.permissions,
     );
-    return this.prisma.$transaction(async (tx) => {
+    const ligneModifiee = await this.prisma.$transaction(async (tx) => {
       const ligne = await tx.factureIndividuelle.findFirst({
         where: { id: ligneId, factureGlobaleId: idFacture },
         include: { factureGlobale: true },
@@ -283,6 +292,11 @@ export class FactureIndividuelleService {
       }
       return this.formaterLigne(tx, updated.id, calcule, contexte);
     });
+    this.actualisation?.publier({
+      factureId: idFacture,
+      statut: StatutFacture.ENREGISTREE,
+    });
+    return ligneModifiee;
   }
 
   async supprimer(
@@ -314,6 +328,10 @@ export class FactureIndividuelleService {
         `Suppression de la ligne ${ligne.numLigne}.`,
       );
       await tx.factureIndividuelle.delete({ where: { id: ligneId } });
+    });
+    this.actualisation?.publier({
+      factureId: idFacture,
+      statut: StatutFacture.ENREGISTREE,
     });
   }
 

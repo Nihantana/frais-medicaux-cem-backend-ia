@@ -18,8 +18,9 @@ import { RequirePermissions } from '../../auth/authorization.decorators.js';
 
 class NotificationResponseDto implements NotificationFactureVue {
   id!: number;
-  factureGlobaleId!: number;
-  mouvementId!: number;
+  source!: NotificationFactureVue['source'];
+  factureGlobaleId!: number | null;
+  mouvementId!: number | null;
   portee!: NotificationFactureVue['portee'];
   type!: NotificationFactureVue['type'];
   titre!: string;
@@ -62,6 +63,19 @@ export class NotificationFactureController {
     @Req() requete: RequeteAvecUtilisateur,
   ): Promise<void> {
     await this.notifications.marquerLue(obtenirUtilisateurId(requete), id);
+  }
+
+  @Patch('systeme/:id/lue')
+  @ApiOperation({ summary: 'Marquer une notification système comme lue' })
+  async marquerSystemeLue(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() requete: RequeteAvecUtilisateur,
+  ): Promise<void> {
+    await this.notifications.marquerLue(
+      obtenirUtilisateurId(requete),
+      id,
+      'SYSTEME',
+    );
   }
 
   @Patch('lues')

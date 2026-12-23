@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsDateString,
   IsIn,
   IsInt,
   IsOptional,
@@ -30,4 +31,27 @@ export class AuditQueryDto {
   @IsOptional()
   @IsIn(['SUCCES', 'ECHEC', 'EN_COURS'])
   resultat?: string;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  dateDebut?: string;
+
+  @IsOptional()
+  @IsDateString({ strict: true })
+  dateFin?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  acteur?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  methode?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  cible?: string;
 }

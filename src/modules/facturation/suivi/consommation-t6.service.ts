@@ -250,7 +250,12 @@ export class ConsommationT6Service {
       dateActe.lt = lendemain;
     }
     const where = {
-      factureGlobale: { statut: { not: StatutFacture.SUPPRIMEE } },
+      factureGlobale: {
+        statut: { not: StatutFacture.SUPPRIMEE },
+        ...(query.refSocial?.trim()
+          ? { refSociale: { contains: query.refSocial.trim(), mode: 'insensitive' as const } }
+          : {}),
+      },
       ...(Object.keys(dateActe).length > 0 ? { dateActe } : {}),
       ...(query.idp
         ? {

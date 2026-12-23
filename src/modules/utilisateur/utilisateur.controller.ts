@@ -11,6 +11,8 @@ import {
   Post,
   Put,
   Query,
+  Req,
+  UnauthorizedException,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -35,10 +37,7 @@ import { CreerRoleDto, ModifierRoleDto } from './dtos/role.dto.js';
 import { AdministrateurGuard } from './guards/administrateur.guard.js';
 import { UtilisateurService } from './utilisateur.service.js';
 import { KeycloakAuthGuard } from '../auth/keycloak-auth.guard.js';
-import {
-  RequireAnyPermission,
-  RequirePermissions,
-} from '../auth/authorization.decorators.js';
+import { RequireAnyPermission } from '../auth/authorization.decorators.js';
 
 const VALIDATION_PAYLOAD = new ValidationPipe({
   transform: true,
@@ -221,8 +220,20 @@ export class UtilisateurController {
     @Param('id', ParseIntPipe) id: number,
     @Param('code') code: string,
     @Body() donnees: ModifierPermissionDto,
+    @Req() requete: { user?: { id: number } },
   ) {
-    return this.utilisateurs.modifierPermission(id, code, donnees.autorisee);
+    const accordeeParId = requete.user?.id;
+    if (accordeeParId === undefined) {
+      throw new UnauthorizedException(
+        "Aucun administrateur authentifié n'est disponible.",
+      );
+    }
+    return this.utilisateurs.modifierPermission(
+      id,
+      code,
+      donnees.autorisee,
+      accordeeParId,
+    );
   }
 
   @Delete(':id/permissions/:code')

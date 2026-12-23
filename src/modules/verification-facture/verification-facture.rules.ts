@@ -78,8 +78,15 @@ function verifierMontants(
   montantLettres: string | null,
   montantLettresValeur: number | null,
 ): ResultatControle {
-  if (montantTotal === null || montantChiffres === null) {
-    return aVerifier('MONTANT_NON_LISIBLE', String(montantTotal ?? ''), montantLettres);
+  if (montantTotal === null) {
+    return aVerifier(
+      'MONTANT_TOTAL_NON_RENSEIGNE',
+      'Montant total de la facture',
+      montantChiffres?.toFixed(2) ?? montantLettres,
+    );
+  }
+  if (montantChiffres === null) {
+    return aVerifier('MONTANT_NON_LISIBLE', montantTotal.toFixed(2), montantLettres);
   }
   if (Math.abs(montantTotal - montantChiffres) > 0.01) {
     return anomalie(
@@ -111,7 +118,7 @@ function verifierPrestataire(
   }
   const extrait = normaliser(prestataireExtrait);
   const attendu = normaliser(prestataireAttendu);
-  return extrait.includes(attendu) || attendu.includes(extrait)
+  return extrait.includes(attendu) || attendu.includes(extrait) || textesProches(extrait, attendu)
     ? conforme('PRESTATAIRE_COHERENT', prestataireExtrait)
     : anomalie(
         'PRESTATAIRE_DIFFERENT',
@@ -129,9 +136,8 @@ function verifierDateFacture(
   if (dateExtraite === null) {
     return aVerifier('DATE_FACTURE_NON_LISIBLE', dateAttendueTexte, null);
   }
-  const date = new Date(`${dateExtraite}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === dateAttendueTexte
+  const dateNormalisee = normaliserDateFacture(dateExtraite);
+  return dateNormalisee === dateAttendueTexte
     ? conforme('DATE_FACTURE_COHERENTE', dateExtraite)
     : anomalie(
         'DATE_FACTURE_DIFFERENTE',
@@ -139,6 +145,29 @@ function verifierDateFacture(
         dateAttendueTexte,
         dateExtraite,
       );
+}
+
+function normaliserDateFacture(valeur: string): string | null {
+  const texte = valeur.trim();
+  const correspondance = /^(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})\/(\d{2})\/(\d{4}))$/.exec(
+    texte,
+  );
+  if (!correspondance) return null;
+
+  const annee = Number(correspondance[1] ?? correspondance[6]);
+  const mois = Number(correspondance[2] ?? correspondance[5]);
+  const jour = Number(correspondance[3] ?? correspondance[4]);
+  const date = new Date(Date.UTC(annee, mois - 1, jour));
+
+  if (
+    date.getUTCFullYear() !== annee ||
+    date.getUTCMonth() !== mois - 1 ||
+    date.getUTCDate() !== jour
+  ) {
+    return null;
+  }
+
+  return date.toISOString().slice(0, 10);
 }
 
 function verifierAttestations(
@@ -317,4 +346,33 @@ function normaliser(valeur: string): string {
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, ' ')
     .trim();
+}
+
+function textesProches(gauche: string, droite: string): boolean {
+  const motsGauche = gauche.split(' ');
+  const motsDroite = droite.split(' ');
+  if (motsGauche.length !== motsDroite.length) return false;
+
+  return motsGauche.every((mot, index) => {
+    const motAttendu = motsDroite[index];
+    if (mot === motAttendu) return true;
+    if (mot.length < 8 || motAttendu.length < 8) return false;
+    return distanceEdition(mot, motAttendu) <= 1;
+  });
+}
+
+function distanceEdition(gauche: string, droite: string): number {
+  const ligne = Array.from({ length: droite.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= gauche.length; i += 1) {
+    let diagonale = ligne[0];
+    ligne[0] = i;
+    for (let j = 1; j <= droite.length; j += 1) {
+      const precedente = ligne[j];
+      ligne[j] = gauche[i - 1] === droite[j - 1]
+        ? diagonale
+        : Math.min(diagonale, ligne[j], ligne[j - 1]) + 1;
+      diagonale = precedente;
+    }
+  }
+  return ligne[droite.length];
 }

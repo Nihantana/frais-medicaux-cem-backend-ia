@@ -137,6 +137,11 @@ export class ConsommationT6QueryDto {
   @IsEnum(TypeConsommationT6)
   type?: TypeConsommationT6;
 
+  @ApiPropertyOptional({ description: 'Référence de la facture globale.' })
+  @IsOptional()
+  @IsString()
+  refSocial?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

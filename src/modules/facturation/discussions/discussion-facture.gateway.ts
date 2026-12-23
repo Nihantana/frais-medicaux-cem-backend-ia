@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import {
+  Ack,
   ConnectedSocket,
   MessageBody,
   SubscribeMessage,
@@ -37,14 +38,17 @@ export class DiscussionFactureGateway {
   }
 
   @SubscribeMessage('discussion:rejoindre')
-  rejoindre(
+  async rejoindre(
     @MessageBody() donnees: RejoindreDiscussion,
     @ConnectedSocket() client: Socket,
-  ): void {
+    @Ack() confirmer: ((reponse: { joined: boolean }) => void) | undefined,
+  ): Promise<void> {
     if (!Number.isSafeInteger(donnees?.factureId) || donnees.factureId <= 0) {
+      confirmer?.({ joined: false });
       return;
     }
-    void client.join(this.salle(donnees.factureId));
+    await client.join(this.salle(donnees.factureId));
+    confirmer?.({ joined: true });
   }
 
   publier(factureId: number, message: MessageDiscussionVue): void {

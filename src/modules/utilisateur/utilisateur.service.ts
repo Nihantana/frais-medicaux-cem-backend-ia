@@ -177,12 +177,18 @@ export class UtilisateurService {
   }
 
   async obtenirPermissions(id: number) {
+    const maintenant = new Date();
     const utilisateur = await this.prisma.utilisateur.findUnique({
       where: { id },
       select: {
-        rolesAssignees: { select: { roleId: true, role: { select: { code: true } } } },
+        rolesAssignees: {
+          select: { roleId: true, role: { select: { code: true } } },
+        },
         permissionsPersonnalisees: {
-          select: { permissionId: true, autorisee: true },
+          where: {
+            OR: [{ expireLe: null }, { expireLe: { gt: maintenant } }],
+          },
+          select: { permissionId: true, autorisee: true, expireLe: true },
         },
       },
     });
@@ -192,27 +198,26 @@ export class UtilisateurService {
 
     const [permissions, permissionsRolesConfigurables] =
       await Promise.all([
-      this.prisma.permission.findMany({ select: PERMISSION_SELECT }),
-      utilisateur.rolesAssignees.length === 0
-        ? Promise.resolve([])
-        : this.prisma.roleConfigPermission.findMany({
-            where: {
-              roleId: {
-                in: utilisateur.rolesAssignees.map((role) => role.roleId),
+        this.prisma.permission.findMany({ select: PERMISSION_SELECT }),
+        utilisateur.rolesAssignees.length === 0
+          ? Promise.resolve([])
+          : this.prisma.roleConfigPermission.findMany({
+              where: {
+                roleId: {
+                  in: utilisateur.rolesAssignees.map((role) => role.roleId),
+                },
               },
-            },
-            select: {
-              autorisee: true,
-              role: { select: { code: true } },
-              permission: { select: { code: true } },
-            },
-          }),
-    ]);
+              select: {
+                autorisee: true,
+                role: { select: { code: true } },
+                permission: { select: { code: true } },
+              },
+            }),
+      ]);
     const exceptions = new Map(
-      utilisateur.permissionsPersonnalisees.map((item) => [
-        item.permissionId,
-        item.autorisee,
-      ]),
+      utilisateur.permissionsPersonnalisees
+        .filter((item) => item.expireLe === null || item.expireLe > maintenant)
+        .map((item) => [item.permissionId, item]),
     );
     const permissionsDesRoles = calculerPermissionsRoles(
       utilisateur.rolesAssignees.map(({ role }) => role.code),
@@ -229,12 +234,15 @@ export class UtilisateurService {
       ]),
     );
 
-    return permissions.map((permission) => ({
-      ...permission,
-      autorisee:
-        exceptions.get(permission.id) ?? defaults.get(permission.id) ?? false,
-      personnalisee: exceptions.has(permission.id),
-    }));
+    return permissions.map((permission) => {
+      const exception = exceptions.get(permission.id);
+      return {
+        ...permission,
+        autorisee: exception?.autorisee ?? defaults.get(permission.id) ?? false,
+        personnalisee: exception !== undefined,
+        expireLe: exception?.expireLe ?? null,
+      };
+    });
   }
 
   listerRoles() {
@@ -409,10 +417,14 @@ export class UtilisateurService {
     utilisateurId: number,
     code: string,
     autorisee: boolean,
+    accordeeParId: number,
   ) {
     const utilisateur = await this.prisma.utilisateur.findUnique({
       where: { id: utilisateurId },
-      select: { id: true },
+      select: {
+        id: true,
+        rolesAssignees: { select: { role: { select: { code: true } } } },
+      },
     });
     if (utilisateur === null) {
       throw new NotFoundException(
@@ -422,25 +434,94 @@ export class UtilisateurService {
 
     const permission = await this.prisma.permission.findUnique({
       where: { code },
-      select: { id: true },
+      select: PERMISSION_SELECT,
     });
     if (permission === null) {
       throw new NotFoundException(`La permission '${code}' est introuvable.`);
     }
 
-    return this.prisma.utilisateurPermission.upsert({
-      where: {
-        utilisateurId_permissionId: {
+    const roleCodes = utilisateur.rolesAssignees.map(({ role }) => role.code);
+    const configurationsRole =
+      roleCodes.length === 0
+        ? []
+        : await this.prisma.roleConfigPermission.findMany({
+            where: { role: { code: { in: roleCodes } } },
+            select: {
+              autorisee: true,
+              role: { select: { code: true } },
+              permission: { select: { code: true } },
+            },
+          });
+    const permissionAccordeeParRole = calculerPermissionsRoles(
+      roleCodes,
+      configurationsRole.map(
+        ({
+          autorisee: permissionRoleAutorisee,
+          role,
+          permission: permissionRole,
+        }) => ({
+          roleCode: role.code,
+          permissionCode: permissionRole.code,
+          autorisee: permissionRoleAutorisee,
+        }),
+      ),
+    ).has(code);
+
+    if (autorisee && permissionAccordeeParRole) {
+      await this.prisma.utilisateurPermission.deleteMany({
+        where: { utilisateurId, permissionId: permission.id },
+      });
+      return { permission, autorisee: true, expireLe: null };
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const expireLe = autorisee
+        ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+        : null;
+      const exception = await tx.utilisateurPermission.upsert({
+        where: {
+          utilisateurId_permissionId: {
+            utilisateurId,
+            permissionId: permission.id,
+          },
+        },
+        create: {
           utilisateurId,
           permissionId: permission.id,
+          autorisee,
+          accordeeParId: autorisee ? accordeeParId : null,
+          expireLe,
         },
-      },
-      create: { utilisateurId, permissionId: permission.id, autorisee },
-      update: { autorisee },
-      select: {
-        permission: { select: PERMISSION_SELECT },
-        autorisee: true,
-      },
+        update: {
+          autorisee,
+          accordeeParId: autorisee ? accordeeParId : null,
+          expireLe,
+          expirationNotifieeLe: null,
+        },
+        select: {
+          permission: { select: PERMISSION_SELECT },
+          autorisee: true,
+          expireLe: true,
+        },
+      });
+
+      if (expireLe !== null) {
+        const expiration = new Intl.DateTimeFormat('fr-FR', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+          timeZone: 'Indian/Antananarivo',
+        }).format(expireLe);
+        await tx.notificationSysteme.create({
+          data: {
+            utilisateurId,
+            type: 'PERMISSION_AJOUTEE',
+            titre: 'Permission temporaire accordée',
+            message: `La permission « ${permission.libelle} » vous est accordée jusqu’au ${expiration}.`,
+          },
+        });
+      }
+
+      return exception;
     });
   }
 

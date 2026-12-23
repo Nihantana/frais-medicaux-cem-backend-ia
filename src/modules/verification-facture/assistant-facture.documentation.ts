@@ -16,6 +16,63 @@ L'assistant informe uniquement : il ne modifie, ne valide et ne décide jamais.
 const CONNAISSANCES: ConnaissanceMetier[] = [
   {
     motsCles: [
+      'application',
+      'systeme',
+      'fonctionnalite',
+      'module',
+      'ecran',
+      'menu',
+      'tableau de bord',
+      'navigation',
+      'code',
+      'api',
+      'documentation',
+    ],
+    contenu: `
+Périmètre fonctionnel de l'application Frais médicaux CEM :
+- Les dossiers couvrent les agents, leurs bénéficiaires et familles, les prestataires et leurs conventions, les attestations de prise en charge, les actes et catégories d'actes, ainsi que les règles et plafonds.
+- La facturation couvre le workflow des factures, les pièces jointes, les lignes T6, le suivi des consommations T5_x, la paie, les notifications et les discussions.
+- Les fonctions transversales comprennent les tableaux de bord, l'administration des utilisateurs/rôles/permissions et la consultation d'audit.
+Cette documentation décrit le périmètre du système, pas l'état courant de ses données. N'affirme pas qu'une donnée métier est consultable sans qu'elle soit présente dans le contexte transmis.
+`,
+  },
+  {
+    motsCles: [
+      'agent',
+      'beneficiaire',
+      'famille',
+      'conjoint',
+      'enfant',
+      'prestataire',
+      'convention',
+      'prise en charge',
+      'attestation',
+      'pec',
+    ],
+    contenu: `
+Dossiers et prise en charge : les données d'agent, de bénéficiaire et de famille servent à identifier les personnes concernées. Les prestataires peuvent être organisés avec leurs catégories, lieux et conventions. Une attestation matérialise une prise en charge et suit son propre cycle de création, revue et validation. Les actes, catégories, règles de prise en charge et plafonds sont des référentiels/configurations métier; leurs valeurs effectives doivent être lues dans les données fournies et ne se déduisent pas de cette documentation.
+`,
+  },
+  {
+    motsCles: [
+      'authentification', 'connexion', 'keycloak', 'role', 'roles', 'permission',
+      'autorisation', 'droit', 'acces', 'sécurité', 'securite',
+    ],
+    contenu: `
+Accès et sécurité : l'authentification s'appuie sur Keycloak et le compte utilisateur local associé. Les autorisations effectives dépendent des permissions liées aux rôles et des exceptions individuelles; une exception utilisateur prévaut sur le rôle. Les contrôles d'accès sont appliqués par l'API, et une réponse de l'assistant ne confère aucun droit. Les rôles configurés et permissions effectives d'une personne ne sont pas disponibles sauf si le contexte les fournit explicitement. Ne divulgue pas et ne déduis pas des données hors du contexte autorisé.
+`,
+  },
+  {
+    motsCles: [
+      'administration', 'administrateur', 'utilisateur', 'role', 'permission',
+      'audit', 'journal', 'session', 'tableau de bord', 'statistique',
+    ],
+    contenu: `
+Administration et traçabilité : les fonctions d'administration gèrent les utilisateurs, les rôles et leurs permissions. Le journal d'audit trace certaines actions authentifiées et l'administration peut consulter les sessions via Keycloak. Ces fonctions sont réservées aux permissions adéquates; l'assistant explique leur rôle mais ne réalise aucune action administrative et ne peut confirmer un droit individuel sans données explicites.
+`,
+  },
+  {
+    motsCles: [
       'facture',
       'statut',
       'workflow',
@@ -87,6 +144,14 @@ une modification automatique de la ligne.
   },
   {
     motsCles: [
+      'paie', 'cloture', 'clôture', 'etat de paie', 'retenue', 'mois paie',
+    ],
+    contenu: `
+Paie : les états de paie regroupent les éléments liés au traitement mensuel. La clôture est une opération distincte, encadrée par les autorisations et le workflow; ne prétends jamais qu'une paie est clôturée sans donnée explicite. Le mois d'affectation T6 et la référence de paie sont des informations distinctes.
+`,
+  },
+  {
+    motsCles: [
       'controle',
       'contrôle',
       'anomalie',
@@ -150,7 +215,7 @@ export function selectionnerDocumentationAssistant(question: string): string {
   }))
     .filter(({ score }) => score > 0)
     .sort((gauche, droite) => droite.score - gauche.score)
-    .slice(0, 3)
+    .slice(0, 4)
     .map(({ connaissance }) => connaissance.contenu.trim());
 
   return [REGLES_GENERALES.trim(), ...sectionsPertinentes].join('\n\n');

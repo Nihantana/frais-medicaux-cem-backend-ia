@@ -6,6 +6,7 @@ model Utilisateur {
   photoPath    String?         @map("photo_path") @db.VarChar(500)
   rolesAssignees            UtilisateurRole[]
   permissionsPersonnalisees UtilisateurPermission[]
+  permissionsAccordees      UtilisateurPermission[] @relation("PermissionAccordeePar")
   facturesEnregistrees      FactureGlobale[]        @relation("FactureEnregistreePar")
   facturesValidees          FactureGlobale[]        @relation("FactureValideePar")
   mouvementsEffectues       MouvementFacture[]      @relation("MouvementEffectuePar")
@@ -15,6 +16,7 @@ model Utilisateur {
   controlesVisuelsLances    ControleVisuelFacture[] @relation("ControleVisuelLancePar")
   controlesVisuelsConfirmes ControleVisuelFacture[] @relation("ControleVisuelConfirmePar")
   notifications            Notification[]
+  notificationsSysteme     NotificationSysteme[]
   messagesDiscussion       MessageDiscussionFacture[]
 
   @@map("utilisateur")
@@ -87,13 +89,33 @@ model RoleConfigPermission {
 }
 
 model UtilisateurPermission {
-  utilisateurId Int         @map("utilisateur_id")
-  permissionId  Int         @map("permission_id")
-  autorisee     Boolean     @default(true)
-  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
-  permission    Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  utilisateurId         Int         @map("utilisateur_id")
+  permissionId          Int         @map("permission_id")
+  autorisee             Boolean     @default(true)
+  accordeeParId         Int?        @map("accordee_par_id")
+  expireLe              DateTime?   @map("expire_le") @db.Timestamp(3)
+  expirationNotifieeLe  DateTime?   @map("expiration_notifiee_le") @db.Timestamp(3)
+  utilisateur           Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  permission            Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  accordeePar           Utilisateur? @relation("PermissionAccordeePar", fields: [accordeeParId], references: [id], onDelete: SetNull)
 
   @@id([utilisateurId, permissionId])
+  @@index([expireLe, expirationNotifieeLe])
   @@map("utilisateur_permission")
+  @@schema("utilisateur")
+}
+
+model NotificationSysteme {
+  id            Int         @id @default(autoincrement())
+  utilisateurId Int         @map("utilisateur_id")
+  type          String
+  titre         String
+  message       String
+  luLe          DateTime?   @map("lu_le")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  utilisateur   Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+
+  @@index([utilisateurId, luLe, createdAt])
+  @@map("notification_systeme")
   @@schema("utilisateur")
 }

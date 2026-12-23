@@ -14,6 +14,7 @@ import { FactureClotureService } from './shared/facture-cloture.service.js';
 import { FacturePermissionsService } from './shared/facture-permissions.service.js';
 import { MouvementFactureService } from './shared/mouvement-facture.service.js';
 import { NotificationFactureService } from './shared/notification-facture.service.js';
+import { FactureActualisationGateway } from './shared/facture-actualisation.gateway.js';
 import { PieceJointeFactureService } from './pieces-jointes/piece-jointe-facture.service.js';
 import { SuiviCalculService } from './suivi/suivi-calcul.service.js';
 import { SuiviService } from './suivi/suivi.service.js';
@@ -26,6 +27,7 @@ const FACTURATION_SERVICES = [
   FactureWorkflowService,
   MouvementFactureService,
   NotificationFactureService,
+  FactureActualisationGateway,
   FactureCalculService,
   FactureIndividuelleService,
   CloturePaieService,

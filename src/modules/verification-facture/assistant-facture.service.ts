@@ -3,7 +3,7 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import { VerificationFactureOllamaService } from './verification-facture.ollama.js';
 import type { ReponseAssistantFactureDto } from './dtos/assistant-facture.dto.js';
-import { DOCUMENTATION_SYSTEME_ASSISTANT } from './assistant-facture.documentation.js';
+import { selectionnerDocumentationAssistant } from './assistant-facture.documentation.js';
 
 @Injectable()
 export class AssistantFactureService {
@@ -85,7 +85,7 @@ export class AssistantFactureService {
     }
 
     const contexte = JSON.stringify({
-      documentationSysteme: DOCUMENTATION_SYSTEME_ASSISTANT,
+      documentationCommune: selectionnerDocumentationAssistant(question),
       facture: {
         referenceSociale: facture.refSociale,
         numero: facture.numFacture,

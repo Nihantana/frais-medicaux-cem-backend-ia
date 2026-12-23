@@ -61,12 +61,18 @@ Les droits par défaut sont définis par profil dans le code; seules les
 modifications faites par un administrateur sont enregistrées en base. Le seed
 est idempotent et conserve ces personnalisations. Il doit être exécuté sur la
 base cible avant d’activer l’application avec les nouveaux contrôles d’accès.
+Déployer d’abord les migrations Prisma avec `npx prisma migrate deploy`.
 
 Les droits des utilisateurs authentifiés sont exposés par
 `GET /auth/me/permissions`. Les API et l’interface utilisent les mêmes codes
 de permission. Les fonctions hors périmètre du cahier des charges ne sont pas
 accordées par défaut aux rôles métier; l’administrateur peut les attribuer
 depuis la gestion des rôles et des utilisateurs.
+
+Une permission supplémentaire accordée à un utilisateur expire après sept
+jours. Le bénéficiaire reçoit une notification à l’octroi; la permission cesse
+d’être effective à l’échéance et l’administrateur qui l’a accordée reçoit un
+rappel. Les refus personnalisés restent appliqués jusqu’à leur réinitialisation.
 
 ### Import des directions, services et agences
 

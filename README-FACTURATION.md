@@ -71,9 +71,11 @@ La documentation métier est sélectionnée par mots-clés dans
 `assistant-facture.documentation.ts`; elle n'utilise pas encore de recherche
 vectorielle. Les factures récentes sont un échantillon, jamais une liste
 exhaustive; les questions de comptage doivent utiliser les agrégats exacts.
-Le texte est généré par Ollama avec `OLLAMA_TEXT_MODEL` (par défaut
-`qwen2.5-coder:3b`), configurable indépendamment du modèle d'embeddings
-`OLLAMA_EMBEDDING_MODEL`. La taille de contexte se règle dans Ollama.
+Les modèles de génération se configurent séparément avec
+`OLLAMA_EXTRACTION_MODEL` et `OLLAMA_ASSISTANT_MODEL`. S'ils sont vides, les
+deux réutilisent `OLLAMA_TEXT_MODEL` pour préserver la configuration existante.
+`OLLAMA_EMBEDDING_MODEL` reste réservé au rapprochement sémantique; `OLLAMA_NUM_CTX`
+configure la taille de contexte envoyée à Ollama (4096 par défaut).
 
 ## Repérage rapide des routes par entité
 
@@ -229,6 +231,10 @@ Chaque élément a la forme `{id, factureGlobaleId, type, date, createdAt,
 remarque, service, effectueParId, adresseAId, effectuePar, adresseA}`.
 Réponse `404` si la facture est absente.
 
+Dans `/factures`, la colonne « Remarques 2 » affiche la remarque non vide du
+mouvement le plus récent, quel que soit le type d’action. La cellule en montre
+un aperçu; un clic ouvre le texte complet.
+
 #### `GET /factures/:id/transitions`
 
 Réponse `200`: tableau des transitions disponibles selon le statut et le rôle.
@@ -267,6 +273,24 @@ propriété `mouvement` (structure du mouvement ci-dessus) ajoutée. `400` pour 
 action/corps invalide; `409` pour une transition ou une clôture incompatible;
 `422` pour les montants non rapprochés ou l'utilisation d'un type de mouvement
 qui n'est pas une action.
+
+### Notifications
+
+Les routes ci-dessous nécessitent `notifications.read`. La liste regroupe les
+notifications de facture et les notifications système; `source` vaut
+`FACTURE` ou `SYSTEME`. Pour une notification système, les champs liés à une
+facture sont `null`.
+
+- `GET /notifications?nonLues=true` liste les notifications non lues;
+  sans paramètre, la liste inclut aussi les notifications lues.
+- `GET /notifications/non-lues/count` retourne le compteur non lu.
+- `PATCH /notifications/:id/lue` marque une notification de facture comme lue.
+- `PATCH /notifications/systeme/:id/lue` marque une notification système comme lue.
+- `PATCH /notifications/lues` marque toutes les notifications comme lues.
+
+L’action `ENVOI_VALIDATION` notifie l’utilisateur sélectionné comme destinataire.
+Les permissions temporaires et leur expiration produisent également des
+notifications système.
 
 ## Lignes de facture individuelle (T6)
 
@@ -635,6 +659,19 @@ Réponse `200`: même enveloppe `message` et `utilisateur` que la création.
 Réponse `200`: `{"message":"L'utilisateur a été supprimé avec succès."}`.
 `404` si absent; `409` si l'utilisateur est référencé par des factures ou
 mouvements.
+
+### Permissions individuelles
+
+- `GET /utilisateurs/:id/permissions` retourne les permissions effectives et
+  les exceptions, avec `expireLe` pour une permission temporaire.
+- `PUT /utilisateurs/:id/permissions/:code` avec `{"autorisee":true}` accorde
+  une permission supplémentaire pour sept jours et notifie le bénéficiaire.
+  Une permission déjà héritée du rôle reste permanente.
+- `PUT /utilisateurs/:id/permissions/:code` avec `{"autorisee":false}` applique
+  un refus personnalisé sans échéance.
+- `DELETE /utilisateurs/:id/permissions/:code` rétablit la permission héritée
+  du rôle. À l’expiration d’une dérogation, l’administrateur qui l’a accordée
+  reçoit un rappel et le droit effectif revient à celui du rôle.
 
 ## Seed de démonstration
 
