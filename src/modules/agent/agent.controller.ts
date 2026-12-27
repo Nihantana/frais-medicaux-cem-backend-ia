@@ -216,6 +216,21 @@ export class AgentController {
     return await this.readAgentUseCase.findByFirstName(query.value);
   }
 
+  @Get('search/name')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: AgentResponseDto, isArray: true })
+  @ApiQuery({
+    name: 'value',
+    required: true,
+    type: String,
+    description: 'Nom et/ou prénom à rechercher',
+  })
+  async findByName(
+    @Query() query: AgentSearchNameDto,
+  ): Promise<AgentResponseDto[]> {
+    return await this.readAgentUseCase.findByName(query.value);
+  }
+
   @Get(':matricule/card')
   @HttpCode(HttpStatus.OK)
   @ApiProduces('image/png', 'image/jpeg', 'image/webp')

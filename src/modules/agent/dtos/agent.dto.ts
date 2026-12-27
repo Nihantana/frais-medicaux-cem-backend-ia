@@ -1,6 +1,7 @@
 import {
   IsDate,
   IsEnum,
+  IsEmail,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -38,6 +39,11 @@ export class AgentInputDto {
   @IsEnum(Sexe)
   sexe!: Sexe;
 
+  @IsOptional()
+  @IsEmail()
+  @ApiPropertyOptional({ type: String, format: 'email', nullable: true })
+  email?: string | null;
+
   @IsEnum(BackOfficeFrontOffice)
   backOfficeFrontOffice!: BackOfficeFrontOffice;
 
@@ -74,6 +80,7 @@ export class AgentUpdateDto extends PartialType(
   statutPEC?: StatutPEC;
   dateNaissance?: Date;
   sexe?: Sexe;
+  email?: string | null;
   backOfficeFrontOffice?: BackOfficeFrontOffice;
   observationMatricule?: string | null;
   dateEntree?: Date;

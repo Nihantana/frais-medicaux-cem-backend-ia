@@ -17,6 +17,7 @@ export function mapAgentToRead(agent: Agent): ReadAgent {
   return {
     id: agent.id,
     matricule: agent.matricule,
+    email: agent.email,
     observationMatricule: agent.observationMatricule,
     carteProfessionnellePath: agent.carteProfessionnellePath,
     dateEntree: agent.dateEntree,

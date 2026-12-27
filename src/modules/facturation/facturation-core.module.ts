@@ -8,6 +8,7 @@ import { FactureGlobaleService } from './factures/globale/facture-globale.servic
 import { FactureIndividuelleService } from './factures/individuelle/facture-individuelle.service.js';
 import { FactureWorkflowService } from './factures/workflow/facture-workflow.service.js';
 import { CloturePaieService } from './factures/paie/cloture-paie.service.js';
+import { EtatPaieEmailService } from './factures/paie/etat-paie-email.service.js';
 import { PaieEtatService } from './factures/paie/paie-etat.service.js';
 import { FactureCalculService } from './shared/facture-calcul.service.js';
 import { FactureClotureService } from './shared/facture-cloture.service.js';
@@ -31,6 +32,7 @@ const FACTURATION_SERVICES = [
   FactureCalculService,
   FactureIndividuelleService,
   CloturePaieService,
+  EtatPaieEmailService,
   PaieEtatService,
   FactureClotureService,
   FacturePermissionsService,

@@ -37,6 +37,9 @@ test
 !/test/facturation/shared/
 /test/facturation/shared/*
 !/test/facturation/shared/notification-facture.service.spec.ts
+!/test/agent/
+!/test/agent/*
+!/test/agent/agent.repository.spec.ts
 /keycloak
 # TypeScript build cache
 *.tsbuildinfo

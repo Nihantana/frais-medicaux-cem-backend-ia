@@ -71,6 +71,7 @@ type LignePaie = {
   obsIdp: string | null;
   im: number;
   nomPrenomAgent: string;
+  emailAgent: string | null;
   direction: string | null;
   serviceAgence: string | null;
   codeActe: string;
@@ -92,6 +93,7 @@ type LignePaieFormatee = Omit<
   | 'prestataireId'
   | 'factureId'
   | 'agentId'
+  | 'emailAgent'
   | 'montantActe'
   | 'cem100'
   | 'depassement'
@@ -282,6 +284,44 @@ export class PaieEtatService {
     };
   }
 
+  async etatsIndividuelsPourFacture(factureId: number) {
+    const lignesDb = await this.prisma.factureIndividuelle.findMany({
+      where: { factureGlobaleId: factureId },
+      include: INCLUDE_LIGNES_PAIE,
+    });
+    const parAgent = this.grouperParAgent(
+      lignesDb.map((ligne) => this.formaterLigne(ligne)),
+    );
+
+    return [...parAgent.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([im, lignesAgent]) => {
+        const parPrestataire = new Map<number, LignePaie[]>();
+        for (const ligne of lignesAgent) {
+          const groupe = parPrestataire.get(ligne.prestataireId) ?? [];
+          groupe.push(ligne);
+          parPrestataire.set(ligne.prestataireId, groupe);
+        }
+        return {
+          im,
+          email: lignesAgent[0].emailAgent,
+          nomPrenom: lignesAgent[0].nomPrenomAgent,
+          groupes: [...parPrestataire.entries()]
+            .sort(
+              ([idA, a], [idB, b]) =>
+                a[0].nomEtablissement.localeCompare(b[0].nomEtablissement) ||
+                idA - idB,
+            )
+            .map(([, groupe]) => ({
+              nomEtablissement: groupe[0].nomEtablissement,
+              lignes: groupe.map((ligne) => this.serialiserLigne(ligne)),
+              totalEtablissement: this.serialiserTotaux(this.sommer(groupe)),
+            })),
+          totalGeneral: this.serialiserTotaux(this.sommer(lignesAgent)),
+        };
+      });
+  }
+
   private async chargerLignes(mois: string): Promise<LignePaie[]> {
     const moisAffectation = new Date(`${mois}-01T00:00:00.000Z`);
     const lignes = await this.prisma.factureIndividuelle.findMany({
@@ -341,6 +381,7 @@ export class PaieEtatService {
       obsIdp: ligne.beneficiaire.observationIDP,
       im: agent.matricule,
       nomPrenomAgent: `${agent.personne.nom} ${agent.personne.prenom}`,
+      emailAgent: agent.email,
       direction:
         agent.structureOrganisationnelle?.direction?.nom ??
         agent.service?.direction.nom ??
@@ -428,6 +469,7 @@ export class PaieEtatService {
       prestataireId: _prestataireId,
       factureId: _factureId,
       agentId: _agentId,
+      emailAgent: _emailAgent,
       ...resultat
     } = ligne;
     return {

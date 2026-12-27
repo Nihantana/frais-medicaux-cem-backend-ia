@@ -27,6 +27,9 @@ export class AgentResponseDto implements AgentUseCaseTypes {
   @ApiProperty({ enum: BackOfficeFrontOffice })
   backOfficeFrontOffice!: BackOfficeFrontOffice;
 
+  @ApiPropertyOptional({ type: String, format: 'email', nullable: true })
+  email?: string | null;
+
   @ApiPropertyOptional({ type: String, nullable: true })
   observationMatricule?: string | null;
 
@@ -55,6 +58,9 @@ class AgentDetailResponseDto {
 
   @ApiProperty()
   matricule!: number;
+
+  @ApiProperty({ type: String, format: 'email', nullable: true })
+  email!: string | null;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   fonction?: string | null;

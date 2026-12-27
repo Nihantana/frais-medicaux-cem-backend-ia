@@ -104,6 +104,26 @@ export class AgentRepository {
     );
   }
 
+  async findByNameWithPersonne(
+    name: string,
+    tx?: DbClient,
+  ): Promise<ReadPersonneAgent[]> {
+    const terms = name.trim().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return [];
+
+    return this.findManyWithPersonne(
+      {
+        AND: terms.map((term) => ({
+          OR: [
+            { personne: { nom: { contains: term, mode: 'insensitive' } } },
+            { personne: { prenom: { contains: term, mode: 'insensitive' } } },
+          ],
+        })),
+      },
+      tx,
+    );
+  }
+
   async findByIdWithPersonne(
     id: number,
     tx?: DbClient,
@@ -311,16 +331,19 @@ export class AgentRepository {
   ): Promise<ReadAgent> {
     const structureID = agent.structureID;
 
-    const data = omitNullish({
-      observationMatricule: agent.observationMatricule,
-      dateEntree: agent.dateEntree,
-      statutPEC: agent.statutPEC,
-      agentType: agent.agentType,
-      structureID,
-      serviceID: agent.codeService,
-      fonction: agent.fonction,
-      categorieID: agent.categorieID,
-    });
+    const data = {
+      ...(agent.email !== undefined ? { email: agent.email } : {}),
+      ...omitNullish({
+        observationMatricule: agent.observationMatricule,
+        dateEntree: agent.dateEntree,
+        statutPEC: agent.statutPEC,
+        agentType: agent.agentType,
+        structureID,
+        serviceID: agent.codeService,
+        fonction: agent.fonction,
+        categorieID: agent.categorieID,
+      }),
+    };
 
     const updated = await this.client(tx).agent.update({
       where: { id },

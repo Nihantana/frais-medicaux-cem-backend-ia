@@ -50,6 +50,7 @@
     "envalid": "^8.2.0",
     "handlebars": "^4.7.10",
     "jose": "^6.1.0",
+    "nodemailer": "^11.1.0",
     "pdf-to-img": "^7.0.1",
     "pg": "^8.23.0",
     "puppeteer": "^25.17.0",

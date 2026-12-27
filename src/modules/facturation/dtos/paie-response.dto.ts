@@ -222,6 +222,38 @@ export class CloturePaieResponseDto {
 
   @ApiProperty({ type: [FactureClotureeResponseDto] })
   factures!: FactureClotureeResponseDto[];
+
+  @ApiProperty({
+    type: 'object',
+    properties: {
+      statut: {
+        type: 'string',
+        enum: ['ENVOYE', 'PARTIEL', 'ECHEC', 'AUCUN_AGENT', 'AUCUNE_ADRESSE'],
+      },
+      nombreAgents: { type: 'integer' },
+      envoyes: { type: 'integer' },
+      sansAdresse: { type: 'integer' },
+      echecs: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            matricule: { type: 'integer' },
+            raison: { type: 'string' },
+          },
+          required: ['matricule', 'raison'],
+        },
+      },
+    },
+    required: ['statut', 'nombreAgents', 'envoyes', 'sansAdresse', 'echecs'],
+  })
+  envoiEmails!: {
+    statut: 'ENVOYE' | 'PARTIEL' | 'ECHEC' | 'AUCUN_AGENT' | 'AUCUNE_ADRESSE';
+    nombreAgents: number;
+    envoyes: number;
+    sansAdresse: number;
+    echecs: Array<{ matricule: number; raison: string }>;
+  };
 }
 
 export class RefusClotureDetailResponseDto {
@@ -249,11 +281,7 @@ export class RefusClotureResponseDto {
     enum: ['INTROUVABLE', 'SUPPRIMEE', 'DEJA_CLOTUREE', 'INCOMPLET', 'ECART'],
   })
   raison!:
-    | 'INTROUVABLE'
-    | 'SUPPRIMEE'
-    | 'DEJA_CLOTUREE'
-    | 'INCOMPLET'
-    | 'ECART';
+    'INTROUVABLE' | 'SUPPRIMEE' | 'DEJA_CLOTUREE' | 'INCOMPLET' | 'ECART';
 
   @ApiProperty({ type: RefusClotureDetailResponseDto, required: false })
   detail?: RefusClotureDetailResponseDto;

@@ -34,6 +34,7 @@ export class UpdateAgentUseCase {
 
     const agent: UpdatePartialAgent = {
       matricule: input.matricule,
+      email: input.email,
       observationMatricule: input.observationMatricule,
       dateEntree: input.dateEntree,
       fonction: input.fonction,

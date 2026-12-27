@@ -21,6 +21,7 @@ export type StatutPEC = (typeof StatutPEC)[keyof typeof StatutPEC];
 export type CreateAgent = {
   id: number;
   matricule: number;
+  email?: string | null;
   fonction?: string | null;
   statutPEC: StatutPEC;
   observationMatricule?: string | null;
@@ -35,6 +36,7 @@ export type CreateAgent = {
 export type ReadAgent = {
   id: number;
   matricule: number;
+  email: string | null;
   fonction?: string | null;
   statutPEC: StatutPEC;
   observationMatricule?: string | null;
@@ -50,6 +52,7 @@ export type ReadAgent = {
 
 export type UpdatePartialAgent = {
   matricule: number;
+  email?: string | null;
   fonction?: string | null;
   statutPEC?: StatutPEC | null;
   observationMatricule?: string | null;

@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import {
   cleanEnv,
+  bool,
   port,
   str,
   num,
@@ -70,6 +71,13 @@ const validators = {
   }),
   KEYCLOAK_ADMIN_CLIENT_ID: str({ default: '' }),
   KEYCLOAK_ADMIN_CLIENT_SECRET: str({ default: '' }),
+
+  SMTP_HOST: str({ default: '' }),
+  SMTP_PORT: port({ default: 587 }),
+  SMTP_SECURE: bool({ default: false }),
+  SMTP_USER: str({ default: '' }),
+  SMTP_PASSWORD: str({ default: '' }),
+  SMTP_FROM: str({ default: '' }),
 };
 
 /** Converts envalid failures to application-specific startup errors. */

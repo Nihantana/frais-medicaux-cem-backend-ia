@@ -13,6 +13,7 @@ export type AgentUseCaseTypes = {
   matricule: number;
   nom: string;
   prenom: string;
+  email?: string | null;
   statutPEC: StatutPEC;
   dateNaissance: Date;
   sexe: Sexe;
@@ -31,6 +32,7 @@ export type AgentUpdatePartial = {
   matricule: number;
   nom?: string | null;
   prenom?: string | null;
+  email?: string | null;
   statutPEC?: StatutPEC | null;
   dateNaissance?: Date | null;
   sexe?: Sexe | null;

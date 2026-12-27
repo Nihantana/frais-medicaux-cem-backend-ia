@@ -108,4 +108,8 @@ export class ReadAgentUseCase {
       this.agentRepository.findByFirstNameWithPersonne(firstName),
     );
   }
+
+  findByName(name: string): Promise<AgentUseCaseTypes[]> {
+    return this.fetch(() => this.agentRepository.findByNameWithPersonne(name));
+  }
 }

@@ -31,6 +31,7 @@ export class SaveAgentUseCase {
 
     const agent: Omit<CreateAgent, 'id'> = {
       matricule: input.matricule,
+      email: input.email,
       observationMatricule: input.observationMatricule,
       carteProfessionnellePath: input.carteProfessionnellePath,
       dateEntree: input.dateEntree,

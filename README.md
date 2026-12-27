@@ -44,6 +44,21 @@ ainsi que le document OpenAPI sur `/docs-json`. Tesseract est utilisé pour
 l'OCR; Ollama est utilisé par le contrôle visuel, le rapprochement sémantique
 et l'assistant global.
 
+### États PDF envoyés par e-mail
+
+Chaque agent peut avoir une adresse e-mail professionnelle (`email`) renseignée
+dans sa fiche. Lorsqu'une facture est clôturée, les agents concernés par ses
+lignes reçoivent chacun, séparément, leur état PDF limité à cette facture.
+Les agents sans adresse e-mail ne sont pas contactés; le résultat de l'envoi
+(envoyés, sans adresse ou en échec) est inclus dans la réponse de clôture.
+
+Configurer le transport SMTP dans `.env` avec `SMTP_HOST`, `SMTP_PORT`,
+`SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` et `SMTP_FROM`. Ces réglages peuvent
+pointer vers le relais de messagerie de l'entreprise ou un fournisseur SMTP
+gratuit; aucun service payant n'est imposé. Sans configuration valide, la
+clôture est conservée et la réponse indique explicitement les e-mails non
+envoyés.
+
 Scripts de vérification :
 
 ```powershell
