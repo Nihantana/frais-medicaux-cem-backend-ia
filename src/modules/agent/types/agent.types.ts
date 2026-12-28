@@ -25,8 +25,8 @@ export type CreateAgent = {
   fonction?: string | null;
   statutPEC: StatutPEC;
   observationMatricule?: string | null;
-  carteProfessionnellePath: string;
-  dateEntree: Date;
+  carteProfessionnellePath: string | null;
+  dateEntree: Date | null;
   agentType: AgentType;
   structureID?: string | null;
   serviceID?: string | null;
@@ -40,8 +40,8 @@ export type ReadAgent = {
   fonction?: string | null;
   statutPEC: StatutPEC;
   observationMatricule?: string | null;
-  carteProfessionnellePath: string;
-  dateEntree: Date;
+  carteProfessionnellePath: string | null;
+  dateEntree: Date | null;
   agentType: AgentType;
   structureID?: string | null;
   codeDirection?: string | null;

@@ -110,6 +110,41 @@ conservées. Les valeurs historiques `OPERATEUR`, `ADJOINT`, `CHEF` et
 `ADMINISTRATEUR` restent nécessaires dans l’enum technique pour la compatibilité
 des anciennes factures et workflows.
 
+### Import des actes et prestations
+
+L’import administrateur est disponible dans la page des imports de référentiels.
+Le classeur `.xlsx` doit contenir un onglet d’actes avec les colonnes attendues
+(le nom `Acte et Prestation` est recommandé); les catégories peuvent aussi être
+indiquées dans une colonne `Catégorie`, sans onglet séparé. Si plusieurs onglets
+correspondent, l’import choisit celui contenant des lignes d’actes renseignées.
+L’aperçu valide les codes, les catégories et les plafonds; toute ligne bloquée
+empêche l’écriture entière. Les catégories sont rapprochées par leur nom sans
+le préfixe numérique du classeur, et les actes déjà présents ne sont jamais
+écrasés.
+
+Les plafonds par acte restent individuels. Dans le classeur actuel, un plafond
+annuel est partagé au niveau de la catégorie seulement si la même valeur est
+renseignée pour tous les actes normaux de cette catégorie; sinon, il reste
+rattaché à chaque acte. Un classeur normalisé peut préciser la portée annuelle
+`ACTE` ou `CATEGORIE`; les portées et montants incompatibles sont bloqués.
+`Exclu` définit le régime `EXCLU`, `DG` le régime `SUR_DECISION_DG`. Un plafond
+annuel en MGA ou les colonnes `Nombre maximal par an` / `Unité du nombre
+maximal` (séances) créent le plafond correspondant; les deux unités ne peuvent
+pas être combinées pour un même acte.
+Les cellules vides ne créent pas de plafond. La date d’effet (date courante à
+Antananarivo) est affichée dans l’aperçu et vérifiée lors de la confirmation.
+
+### Photos des cartes à l'import des bénéficiaires
+
+Déposez les cartes professionnelles dans `data/images/cartes-professionnelles/`
+et les cartes sociales dans `data/images/cartes-sociales/`. Pour une ligne sans
+valeur `Nom sur la photo`, l’import cherche un fichier nommé
+`{IDP}_{NOM} {Prénom}` (ex. `659AGT01_RANDRIANATOANDRO Tiana Andrianina`),
+avec une extension `.jpg`, `.jpeg`, `.png` ou `.webp`. Le nom reste
+personnalisable via la colonne facultative `Nom sur la photo`. Ces dossiers
+sont créés automatiquement par le stockage lors de la recherche ou du dépôt.
+Les uploads directs de cartes restent stockés sous un nom UUID.
+
 ### Conventions du code et de l'API
 
 - La logique métier est regroupée par domaine sous `src/modules/<module>`.
@@ -171,15 +206,9 @@ associer au client le scope client `kc-admin-api` et les rôles
 
 ### Données de démonstration et référentiels
 
-Le dépôt ne configure pas de commande `prisma db seed`. Les seeds disponibles
-sont `npm run seed:facturation-demo`, `npm run seed:demo-suivi`,
-`npm run seed:jeu-test-ia` et `npm run seed:soutenance`; ils sont réservés aux
-environnements hors production et exigent `ALLOW_DEMO_SEED=true`. Leur usage
-détaillé figure dans [`README-FACTURATION.md`](./README-FACTURATION.md).
-
-Le jeu IA S01-S19 est décrit dans
-[`JEU-TEST-IA.md`](./JEU-TEST-IA.md). Il peut être supprimé puis recréé sans
-affecter les données hors du préfixe `DEMO-IA-`.
+Le dépôt ne configure pas de commande `prisma db seed`. Les seeds de
+démonstration et de scénarios de test ont été retirés; les commandes
+d'initialisation métier restantes sont explicites dans `package.json`.
 
 Le fichier `private-data/actes-et-plafonds.sql` contient des données de
 référence. Il ne fait pas partie des migrations et ne doit être appliqué

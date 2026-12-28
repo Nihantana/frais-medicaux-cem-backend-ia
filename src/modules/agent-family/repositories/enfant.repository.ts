@@ -3,7 +3,10 @@ import { PrismaService } from '../../../infrastructure/prisma/prisma.service.js'
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { DbClient } from '../../../infrastructure/prisma/db-client.type.js';
 import { Sexe } from '../../personne/personne.types.js';
-import type { ReadEnfant, CreateEnfant } from '../types/enfant.types.js';
+import type {
+  ReadEnfant,
+  CreateEnfantRecord,
+} from '../types/enfant.types.js';
 import { HandlePrismaErrors } from '../../../common/decorators/handle-prisma-errors.decorator.js';
 import { SuppressionStatut } from '../../../generated/prisma/enums.js';
 
@@ -14,10 +17,6 @@ type EnfantWithFamilyPerson = Prisma.EnfantGetPayload<{
 type CreatedEnfantWithFamily = Prisma.EnfantGetPayload<{
   include: { familleAgent: true };
 }>;
-
-type CreateEnfantRecord = Omit<CreateEnfant, 'personne'> & {
-  id: number;
-};
 
 @Injectable()
 @HandlePrismaErrors()
@@ -37,7 +36,7 @@ export class EnfantRepository {
       prenom: personne.prenom,
       dateNaissance: personne.dateNaissance,
       sexe: Sexe[personne.sexe],
-      numEnfant: enfant.numEnfant,
+      numEnfant: familleAgent.rangEnfant!,
       agentMatricule: familleAgent.agentMatricule,
       carteSocialePath: familleAgent.carteSocialePath,
     };
@@ -56,12 +55,17 @@ export class EnfantRepository {
     enfant: CreateEnfantRecord,
     tx?: DbClient,
   ): Promise<CreatedEnfantWithFamily> {
-    const { id, agentMatricule, carteSocialePath } = enfant;
+    const { id, agentMatricule, carteSocialePath, rangEnfant } = enfant;
 
     return this.client(tx).enfant.create({
       data: {
         familleAgent: {
-          create: { id, agentMatricule, carteSocialePath },
+          create: {
+            id,
+            agentMatricule,
+            rangEnfant,
+            carteSocialePath,
+          },
         },
       },
       include: {

@@ -10,9 +10,16 @@ export type ReadConjoint = {
   id: number;
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
   numConjoint: number;
   agentMatricule: number;
-  carteSocialePath: string;
+  carteSocialePath: string | null;
+};
+
+export type CreateConjointRecord = {
+  id: number;
+  agentMatricule: number;
+  carteSocialePath: string | null;
+  rangConjoint: number;
 };

@@ -9,10 +9,13 @@ import { StorageModule } from '../../infrastructure/storage/storage.module.js';
 import { UpdateProviderConventionUseCase } from './use-cases/provider-convention.update.js';
 import { ProviderTreeDeletionUseCase } from './use-cases/provider-tree.delete.js';
 import { ProviderDeletionRepository } from './repositories/provider-deletion.repository.js';
+import { ProviderImportController } from './provider-import.controller.js';
+import { ProviderImportUseCase } from './use-cases/provider-import.js';
+import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
-  imports: [PrismaModule, StorageModule],
-  controllers: [ProviderController],
+  imports: [PrismaModule, StorageModule, AuthModule],
+  controllers: [ProviderController, ProviderImportController],
   providers: [
     ProviderRepository,
     SaveProviderUseCase,
@@ -21,6 +24,7 @@ import { ProviderDeletionRepository } from './repositories/provider-deletion.rep
     UpdateProviderConventionUseCase,
     ProviderTreeDeletionUseCase,
     ProviderDeletionRepository,
+    ProviderImportUseCase,
   ],
   exports: [ProviderRepository, ProviderTreeDeletionUseCase],
 })

@@ -6,7 +6,7 @@ export enum Sexe {
 export type CreatePersonne = {
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
 };
 
@@ -14,7 +14,7 @@ export type ReadPersonne = {
   id: number;
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
 };
 

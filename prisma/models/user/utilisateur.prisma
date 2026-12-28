@@ -1,40 +1,42 @@
 model Utilisateur {
-  id           Int             @id @default(autoincrement())
-  nom          String
-  email        String?         @unique
-  oauthSubject String?         @unique @map("oauth_subject")
-  photoPath    String?         @map("photo_path") @db.VarChar(500)
+  id                        Int                        @id @default(autoincrement())
+  nom                       String
+  email                     String?                    @unique
+  oauthSubject              String?                    @unique @map("oauth_subject")
+  photoPath                 String?                    @map("photo_path") @db.VarChar(500)
   rolesAssignees            UtilisateurRole[]
   permissionsPersonnalisees UtilisateurPermission[]
-  permissionsAccordees      UtilisateurPermission[] @relation("PermissionAccordeePar")
-  facturesEnregistrees      FactureGlobale[]        @relation("FactureEnregistreePar")
-  facturesValidees          FactureGlobale[]        @relation("FactureValideePar")
-  mouvementsEffectues       MouvementFacture[]      @relation("MouvementEffectuePar")
-  mouvementsRecus           MouvementFacture[]      @relation("MouvementAdresseA")
+  permissionsAccordees      UtilisateurPermission[]    @relation("PermissionAccordeePar")
+  facturesEnregistrees      FactureGlobale[]           @relation("FactureEnregistreePar")
+  facturesValidees          FactureGlobale[]           @relation("FactureValideePar")
+  mouvementsEffectues       MouvementFacture[]         @relation("MouvementEffectuePar")
+  mouvementsRecus           MouvementFacture[]         @relation("MouvementAdresseA")
   lignesSuivi               LigneSuivi[]
   piecesJointesAjoutees     PieceJointeFacture[]
-  controlesVisuelsLances    ControleVisuelFacture[] @relation("ControleVisuelLancePar")
-  controlesVisuelsConfirmes ControleVisuelFacture[] @relation("ControleVisuelConfirmePar")
-  notifications            Notification[]
-  notificationsSysteme     NotificationSysteme[]
-  messagesDiscussion       MessageDiscussionFacture[]
+  attestationsCreees        Attestation[]              @relation("AttestationCreePar")
+  attestationsDecidees      Attestation[]              @relation("AttestationDecisionPar")
+  controlesVisuelsLances    ControleVisuelFacture[]    @relation("ControleVisuelLancePar")
+  controlesVisuelsConfirmes ControleVisuelFacture[]    @relation("ControleVisuelConfirmePar")
+  notifications             Notification[]
+  notificationsSysteme      NotificationSysteme[]
+  messagesDiscussion        MessageDiscussionFacture[]
 
   @@map("utilisateur")
   @@schema("utilisateur")
 }
 
 model JournalAction {
-  id              Int       @id @default(autoincrement())
-  utilisateurId   Int       @map("utilisateur_id")
-  utilisateurNom  String    @map("utilisateur_nom")
-  utilisateurEmail String?  @map("utilisateur_email")
-  methode         String
-  route           String
-  cibleId         String?   @map("cible_id")
-  statutHttp      Int?      @map("statut_http")
-  resultat        String    @default("EN_COURS")
-  creeLe          DateTime  @default(now()) @map("cree_le") @db.Timestamp(3)
-  termineLe       DateTime? @map("termine_le") @db.Timestamp(3)
+  id               Int       @id @default(autoincrement())
+  utilisateurId    Int       @map("utilisateur_id")
+  utilisateurNom   String    @map("utilisateur_nom")
+  utilisateurEmail String?   @map("utilisateur_email")
+  methode          String
+  route            String
+  cibleId          String?   @map("cible_id")
+  statutHttp       Int?      @map("statut_http")
+  resultat         String    @default("EN_COURS")
+  creeLe           DateTime  @default(now()) @map("cree_le") @db.Timestamp(3)
+  termineLe        DateTime? @map("termine_le") @db.Timestamp(3)
 
   @@index([creeLe(sort: Desc)])
   @@index([utilisateurId, creeLe(sort: Desc)])
@@ -89,15 +91,15 @@ model RoleConfigPermission {
 }
 
 model UtilisateurPermission {
-  utilisateurId         Int         @map("utilisateur_id")
-  permissionId          Int         @map("permission_id")
-  autorisee             Boolean     @default(true)
-  accordeeParId         Int?        @map("accordee_par_id")
-  expireLe              DateTime?   @map("expire_le") @db.Timestamp(3)
-  expirationNotifieeLe  DateTime?   @map("expiration_notifiee_le") @db.Timestamp(3)
-  utilisateur           Utilisateur @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
-  permission            Permission  @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-  accordeePar           Utilisateur? @relation("PermissionAccordeePar", fields: [accordeeParId], references: [id], onDelete: SetNull)
+  utilisateurId        Int          @map("utilisateur_id")
+  permissionId         Int          @map("permission_id")
+  autorisee            Boolean      @default(true)
+  accordeeParId        Int?         @map("accordee_par_id")
+  expireLe             DateTime?    @map("expire_le") @db.Timestamp(3)
+  expirationNotifieeLe DateTime?    @map("expiration_notifiee_le") @db.Timestamp(3)
+  utilisateur          Utilisateur  @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
+  permission           Permission   @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  accordeePar          Utilisateur? @relation("PermissionAccordeePar", fields: [accordeeParId], references: [id], onDelete: SetNull)
 
   @@id([utilisateurId, permissionId])
   @@index([expireLe, expirationNotifieeLe])

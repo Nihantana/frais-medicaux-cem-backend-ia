@@ -1,7 +1,15 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
+import {
+  basename,
+  extname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
 import { UnsupportedImageTypeException } from '../../common/errors/unsupported-image-type.exception.js';
 import {
   IMAGE_EXTENSION_BY_MIME,
@@ -13,6 +21,11 @@ import type { StorableImage, StorablePdf } from './file-storage.types.js';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
+
+const SUPPORTED_IMAGE_EXTENSIONS = new Set([
+  ...Object.values(IMAGE_EXTENSION_BY_MIME),
+  '.jpeg',
+]);
 
 @Injectable()
 export class FileStorageService {
@@ -35,6 +48,62 @@ export class FileStorageService {
 
   async deleteImage(relativePath: string): Promise<void> {
     await this.remove(relativePath);
+  }
+
+  async findImagesByNames(
+    names: string[],
+    category: ImageCategory,
+  ): Promise<Map<string, string[]>> {
+    const root = resolve(STORAGE_SETTINGS.root);
+    const directory = resolve(
+      root,
+      STORAGE_SETTINGS.imagesDir,
+      STORAGE_SETTINGS.imageSubDirs[category],
+    );
+    const relativeDirectory = relative(root, directory);
+    if (
+      relativeDirectory === '' ||
+      relativeDirectory === '..' ||
+      relativeDirectory.startsWith(`..${sep}`) ||
+      isAbsolute(relativeDirectory)
+    ) {
+      throw new BadRequestException('Le dossier des images est invalide.');
+    }
+
+    await mkdir(directory, { recursive: true });
+
+    const requestedNames = new Map<string, string[]>();
+    for (const name of names) {
+      const key = this.imageNameKey(name);
+      if (!key) continue;
+      const requested = requestedNames.get(key) ?? [];
+      requested.push(name);
+      requestedNames.set(key, requested);
+    }
+    const matches = new Map<string, string[]>();
+    if (requestedNames.size === 0) return matches;
+
+    const files = await readdir(directory, { withFileTypes: true });
+
+    for (const file of files) {
+      if (!file.isFile()) continue;
+      const extension = extname(file.name).toLowerCase();
+      if (!SUPPORTED_IMAGE_EXTENSIONS.has(extension)) continue;
+
+      const key = this.imageNameKey(file.name);
+      const requested = requestedNames.get(key);
+      if (!requested) continue;
+      const imagePath = relative(root, join(directory, file.name))
+        .split(sep)
+        .join('/');
+      for (const name of requested) {
+        const candidates = matches.get(name) ?? [];
+        candidates.push(imagePath);
+        matches.set(name, candidates);
+      }
+    }
+
+    return matches;
   }
 
   /** Checks that a resolved image stays within storage before opening its stream. */
@@ -156,9 +225,7 @@ export class FileStorageService {
     if (full === null) {
       throw new BadRequestException('Le chemin du fichier est invalide.');
     }
-    await unlink(full).catch(
-      () => undefined,
-    );
+    await unlink(full).catch(() => undefined);
   }
 
   private resolveStoredPath(relativePath: string): string | null {
@@ -171,5 +238,18 @@ export class FileStorageService {
       !isAbsolute(cheminRelatif)
       ? full
       : null;
+  }
+
+  private imageNameKey(value: string): string {
+    const fileName = basename(value.trim());
+    const extension = extname(fileName).toLowerCase();
+    const baseName = SUPPORTED_IMAGE_EXTENSIONS.has(extension)
+      ? basename(fileName, extension)
+      : fileName;
+    return baseName
+      .replace(/\s+/g, ' ')
+      .trim()
+      .normalize('NFC')
+      .toLocaleLowerCase('fr-FR');
   }
 }

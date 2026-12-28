@@ -10,9 +10,16 @@ export type ReadEnfant = {
   id: number;
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
   numEnfant: number;
   agentMatricule: number;
-  carteSocialePath: string;
+  carteSocialePath: string | null;
+};
+
+export type CreateEnfantRecord = {
+  id: number;
+  agentMatricule: number;
+  carteSocialePath: string | null;
+  rangEnfant: number;
 };

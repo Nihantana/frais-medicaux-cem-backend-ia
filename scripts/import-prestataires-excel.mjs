@@ -8,9 +8,15 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../dist/generated/prisma/client.js';
 import { env } from '../dist/common/settings/env.validator.js';
 
+if (env.NODE_ENV === 'production') {
+  throw new Error(
+    'Cet ancien script importe des identifiants et conventions de démonstration ; utilisez la page admin « Import Excel ».',
+  );
+}
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
-const defaultWorkbook = 'C:/Users/ADMIN/Downloads/LISTE PRESTATAIRE.xlsx';
+const defaultWorkbook = 'D:/AVOTRASINA/DATA FRM/LISTE PRESTATAIRE.xlsx';
 const workbookPath = process.argv[2]?.trim() || defaultWorkbook;
 const outputDir = path.join(projectRoot, env.STORAGE_ROOT, env.STORAGE_PDF_DIR, env.STORAGE_PDF_CONVENTION_DIR);
 

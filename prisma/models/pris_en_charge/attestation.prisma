@@ -29,12 +29,19 @@ model Attestation {
   datePEC            DateTime                     @map("dt_pec")
   suppressionStatut  SuppressionStatut?
 
-  prestataireID   Int    @map("prestataire_id")
-  idpBeneficiaire String @map("beneficiaire_id")
+  prestataireID   Int       @map("prestataire_id")
+  idpBeneficiaire String    @map("beneficiaire_id")
+  creePar         String?   @map("cree_par")
+  creeParId       Int?      @map("cree_par_id")
+  decisionPar     String?   @map("decision_par")
+  decisionParId   Int?      @map("decision_par_id")
+  dateDecision    DateTime? @map("dt_decision")
 
-  prestataire        Prestataire         @relation(fields: [prestataireID], references: [id])
-  beneficiaire       Beneficiaire        @relation(fields: [idpBeneficiaire], references: [idp])
-  pieceJointeFacture PieceJointeFacture?
+  prestataire            Prestataire         @relation(fields: [prestataireID], references: [id])
+  beneficiaire           Beneficiaire        @relation(fields: [idpBeneficiaire], references: [idp])
+  creeParUtilisateur     Utilisateur?        @relation("AttestationCreePar", fields: [creeParId], references: [id], onDelete: SetNull)
+  decisionParUtilisateur Utilisateur?        @relation("AttestationDecisionPar", fields: [decisionParId], references: [id], onDelete: SetNull)
+  pieceJointeFacture     PieceJointeFacture?
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")

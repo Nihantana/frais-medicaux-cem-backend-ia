@@ -9,8 +9,8 @@ export type CreateProvider = {
   nom: string;
   adresse: string;
   statut: ProviderStatus;
-  nif: string;
-  stat: string;
+  nif?: string | null;
+  stat?: string | null;
   dateDebutConvention: Date;
   dateFinConvention: Date;
   listePrestation: string;
@@ -31,8 +31,8 @@ export type ReadProvider = {
   nom: string;
   adresse: string;
   statut: ProviderStatus;
-  nif: string;
-  stat: string;
+  nif: string | null;
+  stat: string | null;
   dateDebutConvention: Date;
   dateFinConvention: Date;
   listePrestation: string;
@@ -41,6 +41,7 @@ export type ReadProvider = {
   observation: string | null;
   lieuID: number;
   categorieID: number;
+  hasConvention: boolean;
 };
 
 export type FilterProvider = {

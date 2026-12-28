@@ -40,7 +40,7 @@ type AgentFamilyDeletionData = {
 type AgentDeletionData = {
   id: number;
   matricule: number;
-  carteProfessionnellePath: string;
+  carteProfessionnellePath: string | null;
   personne: AgentPersonDeletionData;
   familleAgent: AgentFamilyDeletionData[];
 };
@@ -200,7 +200,7 @@ export class AgentRepository {
     return [
       agent.carteProfessionnellePath,
       ...agent.familleAgent.map(({ carteSocialePath }) => carteSocialePath),
-    ];
+    ].filter((path): path is string => path !== null);
   }
 
   /** Builds deletion targets for the agent and their family members. */
@@ -310,7 +310,10 @@ export class AgentRepository {
     );
   }
 
-  async findAgentCard(agentMatricule: number, tx?: DbClient): Promise<string> {
+  async findAgentCard(
+    agentMatricule: number,
+    tx?: DbClient,
+  ): Promise<string | null> {
     const agent = await this.client(tx).agent.findFirstOrThrow({
       where: {
         matricule: agentMatricule,

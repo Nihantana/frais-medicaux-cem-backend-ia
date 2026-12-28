@@ -21,7 +21,6 @@ export type DecisionAttestation = Extract<
   'VALIDEE' | 'REFUSEE'
 >;
 
-
 export type CreateAttestation = {
   attestationPath: string | null;
   naturePrestation: string;
@@ -31,7 +30,13 @@ export type CreateAttestation = {
   datePEC: Date;
 };
 
+export type CreateAttestationRecord = CreateAttestation & {
+  creePar: string;
+  creeParId: number;
+};
+
 export type UpdatePartialAttestation = {
+  reference?: string | null;
   attestationPath?: string | null;
   naturePrestation?: string | null;
   servicePrestataire?: string | null;
@@ -52,6 +57,11 @@ export type ReadAttestation = {
   idpBeneficiaire: string;
   datePEC: Date;
   createdAt: Date;
+  creePar: string | null;
+  creeParId: number | null;
+  decisionPar: string | null;
+  decisionParId: number | null;
+  dateDecision: Date | null;
   attestationStatut: StatutAttestation;
 };
 
@@ -59,7 +69,7 @@ export type FamilleData = {
   sexe: string;
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
 };
 
 export type AgentData = {

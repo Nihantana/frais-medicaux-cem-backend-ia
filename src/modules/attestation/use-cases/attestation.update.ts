@@ -1,5 +1,8 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
-import { AttestationRepository } from '../repositories/attestation.repository.js';
+import {
+  AttestationRepository,
+  formatAttestationReference,
+} from '../repositories/attestation.repository.js';
 import { AttestationPdfService } from '../services/attesatation-pdf.service.js';
 import { BeneficiaryRepository } from '../../beneficiary/repositories/beneficiary.repository.js';
 import { ProviderRepository } from '../../provider/repositories/provider.repository.js';
@@ -121,7 +124,10 @@ export class UpdateAttestationUseCase {
         }
 
         const attestationData: AttestationData = {
-          reference: oldAttestation.reference,
+          reference: formatAttestationReference(
+            oldAttestation.id,
+            oldAttestation.createdAt,
+          ),
           image:
             beneficiary.carteProfessionnellePath ??
             beneficiary.carteSocialePath,
@@ -146,6 +152,7 @@ export class UpdateAttestationUseCase {
 
     try {
       await this.attestationRepository.updateById(attestationId, {
+        reference: attestationData.reference,
         attestationPath: newPath,
       });
     } catch (error) {

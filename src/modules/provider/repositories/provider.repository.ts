@@ -37,6 +37,7 @@ export class ProviderRepository {
       observation: provider.observation,
       lieuID: provider.lieuID,
       categorieID: provider.categorieID,
+      hasConvention: Boolean(provider.conventionPath),
     };
   }
 

@@ -14,8 +14,8 @@ export class AgentFamilyResponseDto implements ReadAgentFamily {
   @ApiProperty()
   prenom!: string;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateNaissance!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateNaissance!: Date | null;
 
   @ApiProperty({ enum: Sexe })
   sexe!: Sexe;
@@ -26,8 +26,8 @@ export class AgentFamilyResponseDto implements ReadAgentFamily {
   @ApiPropertyOptional({ type: Number, nullable: true })
   numEnfant?: number | null;
 
-  @ApiProperty()
-  carteSocialPath!: string;
+  @ApiProperty({ type: String, nullable: true })
+  carteSocialPath!: string | null;
 
   @ApiProperty()
   agentMatricule!: number;
@@ -43,8 +43,8 @@ export class ConjointResponseDto implements ReadConjoint {
   @ApiProperty()
   prenom!: string;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateNaissance!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateNaissance!: Date | null;
 
   @ApiProperty({ enum: Sexe })
   sexe!: Sexe;
@@ -55,8 +55,8 @@ export class ConjointResponseDto implements ReadConjoint {
   @ApiProperty()
   agentMatricule!: number;
 
-  @ApiProperty()
-  carteSocialePath!: string;
+  @ApiProperty({ type: String, nullable: true })
+  carteSocialePath!: string | null;
 }
 
 export class EnfantResponseDto implements ReadEnfant {
@@ -69,8 +69,8 @@ export class EnfantResponseDto implements ReadEnfant {
   @ApiProperty()
   prenom!: string;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateNaissance!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateNaissance!: Date | null;
 
   @ApiProperty({ enum: Sexe })
   sexe!: Sexe;
@@ -81,6 +81,6 @@ export class EnfantResponseDto implements ReadEnfant {
   @ApiProperty()
   agentMatricule!: number;
 
-  @ApiProperty()
-  carteSocialePath!: string;
+  @ApiProperty({ type: String, nullable: true })
+  carteSocialePath!: string | null;
 }

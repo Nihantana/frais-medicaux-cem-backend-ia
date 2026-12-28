@@ -5,7 +5,6 @@ import { PersonneRepository } from '../../personne/repositories/personne.reposit
 import { BeneficiaryRepository } from '../../beneficiary/repositories/beneficiary.repository.js';
 import type { CreateConjoint } from '../types/conjoint.types.js';
 import type { CreateBeneficiary } from '../../beneficiary/types/beneficiary.types.js';
-import { EnfantInputDto } from '../dtos/famille-agent.dto.js';
 
 @Injectable()
 export class SaveConjointUseCase {
@@ -24,14 +23,25 @@ export class SaveConjointUseCase {
         personne,
         tx,
       );
+      const lastSpouse = await tx.familleAgent.findFirst({
+        where: { agentMatricule, rangConjoint: { not: null } },
+        orderBy: { rangConjoint: 'desc' },
+        select: { rangConjoint: true },
+      });
+      const rangConjoint = (lastSpouse?.rangConjoint ?? 0) + 1;
       const conjoint = await this.conjointRepository.create(
-        { id: createdPersonne.id, agentMatricule, carteSocialePath },
+        {
+          id: createdPersonne.id,
+          agentMatricule,
+          carteSocialePath,
+          rangConjoint,
+        },
         tx,
       );
       const beneficiary: CreateBeneficiary = {
         id: createdPersonne.id,
         codeFamille: 'CONJOINT',
-        numConjoint: conjoint.numConjoint,
+        numConjoint: rangConjoint,
         agentMatricule: conjoint.familleAgent.agentMatricule,
       };
       await this.beneficiaryRepository.create(beneficiary, tx);

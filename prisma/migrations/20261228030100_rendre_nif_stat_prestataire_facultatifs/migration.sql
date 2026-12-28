@@ -1,0 +1,3 @@
+ALTER TABLE "pec"."prestataires"
+ALTER COLUMN "nif" DROP NOT NULL,
+ALTER COLUMN "stat" DROP NOT NULL;

@@ -23,14 +23,25 @@ export class SaveEnfantUseCase {
         personne,
         tx,
       );
+      const lastChild = await tx.familleAgent.findFirst({
+        where: { agentMatricule, rangEnfant: { not: null } },
+        orderBy: { rangEnfant: 'desc' },
+        select: { rangEnfant: true },
+      });
+      const rangEnfant = (lastChild?.rangEnfant ?? 0) + 1;
       const enfant = await this.enfantRepository.create(
-        { id: createdPersonne.id, agentMatricule, carteSocialePath },
+        {
+          id: createdPersonne.id,
+          agentMatricule,
+          carteSocialePath,
+          rangEnfant,
+        },
         tx,
       );
       const beneficiary: CreateBeneficiary = {
         id: createdPersonne.id,
         codeFamille: 'ENFANT',
-        numEnfant: enfant.numEnfant,
+        numEnfant: rangEnfant,
         agentMatricule: enfant.familleAgent.agentMatricule,
       };
       await this.beneficiaryRepository.create(beneficiary, tx);

@@ -20,6 +20,9 @@ export class GetFamilleCardUseCase {
 
   async execute(id: number): Promise<AgentCardFile> {
     const cardPath = await this.familleAgentRepository.findCardById(id);
+    if (!cardPath) {
+      throw new NotFoundException('Social card is not registered');
+    }
 
     const stream = await this.fileStorage.openImage(cardPath);
     if (!stream) {

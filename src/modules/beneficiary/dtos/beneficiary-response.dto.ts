@@ -11,8 +11,8 @@ export class BeneficiaryResponseDto implements ReadBeneficiary {
   @ApiProperty()
   prenom!: string;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateNaissance!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateNaissance!: Date | null;
 
   @ApiProperty({ enum: Sexe })
   sexe!: Sexe;

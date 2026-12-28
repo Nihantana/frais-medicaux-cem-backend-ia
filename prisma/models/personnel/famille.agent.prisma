@@ -1,7 +1,9 @@
 model FamilleAgent {
   id                Int                @id @map("id")
   agentMatricule    Int                @map("agent_matricule")
-  carteSocialePath  String             @map("carte_sociale_path") @db.VarChar(100)
+  rangConjoint      Int?               @map("rang_conjoint")
+  rangEnfant        Int?               @map("rang_enfant")
+  carteSocialePath  String?            @map("carte_sociale_path") @db.VarChar(100)
   conjoint          Conjoint?
   enfant            Enfant?
   suppressionStatut SuppressionStatut?
@@ -15,6 +17,8 @@ model FamilleAgent {
 
   @@map("famille_agents")
   @@schema("personnel")
+  @@unique([agentMatricule, rangConjoint])
+  @@unique([agentMatricule, rangEnfant])
 }
 
 model Conjoint {

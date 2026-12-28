@@ -15,12 +15,12 @@ export type AgentUseCaseTypes = {
   prenom: string;
   email?: string | null;
   statutPEC: StatutPEC;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
   backOfficeFrontOffice: BackOfficeFrontOffice;
   observationMatricule?: string | null;
-  carteProfessionnellePath: string;
-  dateEntree: Date;
+  carteProfessionnellePath: string | null;
+  dateEntree: Date | null;
 
   fonction?: string | null;
   categorieID?: string | null;

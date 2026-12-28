@@ -30,6 +30,12 @@ const MIME_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
+export function formatLocationDisplay(value: string): string {
+  const normalized = value.trim().toLocaleLowerCase('fr-FR');
+  const [first, ...rest] = Array.from(normalized);
+  return first ? `${first.toLocaleUpperCase('fr-FR')}${rest.join('')}` : '';
+}
+
 @Injectable()
 export class AttestationPdfService implements OnModuleDestroy {
   private readonly logger = new Logger(AttestationPdfService.name);
@@ -80,6 +86,9 @@ export class AttestationPdfService implements OnModuleDestroy {
     this.hbs.registerHelper(
       'trim',
       (value?: string | null) => value?.trim() ?? '',
+    );
+    this.hbs.registerHelper('capitalizeFirst', (value?: string | null) =>
+      formatLocationDisplay(value ?? ''),
     );
 
     this.hbs.registerHelper('civilite', (sexe?: string) => {
@@ -162,6 +171,8 @@ export class AttestationPdfService implements OnModuleDestroy {
     if (this.browser?.connected) return this.browser;
 
     this.browser = await puppeteer.launch({
+      executablePath:
+        'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
       headless: true,
       args: [
         '--no-sandbox',

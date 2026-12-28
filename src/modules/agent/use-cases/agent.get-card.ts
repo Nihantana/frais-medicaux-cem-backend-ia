@@ -21,6 +21,9 @@ export class GetAgentCardUseCase {
   async execute(matricule: number): Promise<AgentCardFile> {
     const carteProfessionnellePath =
       await this.agentRepository.findAgentCard(matricule);
+    if (!carteProfessionnellePath) {
+      throw new NotFoundException('Professional card not found');
+    }
 
     const stream = await this.fileStorage.openImage(carteProfessionnellePath);
     if (!stream) {

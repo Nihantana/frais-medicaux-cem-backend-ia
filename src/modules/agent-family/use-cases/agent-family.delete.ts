@@ -43,7 +43,7 @@ export class AgentFamilyDeletionUseCase {
         tx,
       ),
     );
-    await this.storage.deleteImage(cardPath);
+    if (cardPath) await this.storage.deleteImage(cardPath);
   }
 
   private async apply(

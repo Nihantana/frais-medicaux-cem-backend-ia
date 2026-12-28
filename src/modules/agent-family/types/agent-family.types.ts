@@ -22,11 +22,11 @@ export type ReadAgentFamily = {
   id: number;
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
   numConjoint?: number | null;
   numEnfant?: number | null;
-  carteSocialPath: string;
+  carteSocialPath: string | null;
   agentMatricule: number;
 };
 

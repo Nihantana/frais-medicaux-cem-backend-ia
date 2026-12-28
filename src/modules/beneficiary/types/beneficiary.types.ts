@@ -39,7 +39,7 @@ export type BeneficiaryLien =
 export type ReadBeneficiary = {
   nom: string;
   prenom: string;
-  dateNaissance: Date;
+  dateNaissance: Date | null;
   sexe: Sexe;
   idp: string;
   observationIDP: string | null;

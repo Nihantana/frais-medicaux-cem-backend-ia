@@ -15,11 +15,11 @@ export class ProviderResponseDto implements ReadProvider {
   @ApiProperty({ enum: ProviderStatus })
   statut!: ProviderStatus;
 
-  @ApiProperty()
-  nif!: string;
+  @ApiProperty({ type: String, nullable: true })
+  nif!: string | null;
 
-  @ApiProperty()
-  stat!: string;
+  @ApiProperty({ type: String, nullable: true })
+  stat!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   dateDebutConvention!: Date;
@@ -44,4 +44,7 @@ export class ProviderResponseDto implements ReadProvider {
 
   @ApiProperty()
   categorieID!: number;
+
+  @ApiProperty()
+  hasConvention!: boolean;
 }

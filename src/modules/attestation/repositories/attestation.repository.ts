@@ -5,13 +5,38 @@ import type { Attestation } from '../../../generated/prisma/client.js';
 import type { DbClient } from '../../../infrastructure/prisma/db-client.type.js';
 import {
   StatutAttestation,
-  type CreateAttestation,
+  type CreateAttestationRecord,
   type DecisionAttestation,
   type ReadAttestation,
   type UpdatePartialAttestation,
 } from '../types/attestation.types.js';
 import { HandlePrismaErrors } from '../../../common/decorators/handle-prisma-errors.decorator.js';
 import { omitNullish } from '../../../common/utils/omit-nullish.js';
+
+export function formatAttestationReference(
+  id: number,
+  createdAt: Date,
+): string {
+  return `${createdAt.getUTCFullYear()} - ${String(id).padStart(3, '0')}`;
+}
+
+export function formatAttestationDownloadFilename(
+  id: number,
+  createdAt: Date,
+  idp: string,
+): string {
+  const safeIdp =
+    Array.from(idp, (character) =>
+      /[<>:"/\\|?*]/.test(character) ||
+      character.charCodeAt(0) < 32 ||
+      character.charCodeAt(0) === 127
+        ? '_'
+        : character,
+    )
+      .join('')
+      .replace(/[. ]+$/g, '') || '_';
+  return `ATTESTATION_PEC ${formatAttestationReference(id, createdAt).replace(' - ', '-')} ${safeIdp}.pdf`;
+}
 
 @Injectable()
 @HandlePrismaErrors({ exclude: ['toReadAttestation'] })
@@ -35,12 +60,17 @@ export class AttestationRepository {
       idpBeneficiaire: attestation.idpBeneficiaire,
       datePEC: attestation.datePEC,
       createdAt: attestation.createdAt,
-      attestationStatut:attestation.statut
+      creePar: attestation.creePar,
+      creeParId: attestation.creeParId,
+      decisionPar: attestation.decisionPar,
+      decisionParId: attestation.decisionParId,
+      dateDecision: attestation.dateDecision,
+      attestationStatut: attestation.statut,
     };
   }
 
   async create(
-    attestation: CreateAttestation,
+    attestation: CreateAttestationRecord,
     tx?: DbClient,
   ): Promise<ReadAttestation> {
     const created = await this.client(tx).attestation.create({
@@ -52,9 +82,17 @@ export class AttestationRepository {
         prestataireID: attestation.providerID,
         idpBeneficiaire: attestation.idpBeneficiaire,
         datePEC: attestation.datePEC,
+        creePar: attestation.creePar,
+        creeParId: attestation.creeParId,
       },
     });
-    return this.toReadAttestation(created);
+    const updated = await this.client(tx).attestation.update({
+      where: { id: created.id },
+      data: {
+        reference: formatAttestationReference(created.id, created.createdAt),
+      },
+    });
+    return this.toReadAttestation(updated);
   }
 
   async findById(id: number, tx?: DbClient): Promise<ReadAttestation> {
@@ -72,6 +110,7 @@ export class AttestationRepository {
     const updated = await this.client(tx).attestation.update({
       where: { id },
       data: omitNullish({
+        reference: attestation.reference,
         attestationPath: attestation.attestationPath,
         naturePrestation: attestation.naturePrestation,
         servicePrestataire: attestation.servicePrestataire,
@@ -86,14 +125,20 @@ export class AttestationRepository {
   async updateStatus(
     id: number,
     decision: DecisionAttestation,
+    decisionParId: number,
+    decisionPar: string,
     tx?: DbClient,
   ): Promise<ReadAttestation> {
+    const dateDecision = new Date();
     const updated = await this.client(tx).attestation.update({
       where: { id },
       data: {
         statut: decision,
         dateValidation:
-          decision === StatutAttestation.VALIDEE ? new Date() : null,
+          decision === StatutAttestation.VALIDEE ? dateDecision : null,
+        dateDecision,
+        decisionPar,
+        decisionParId,
       },
     });
     return this.toReadAttestation(updated);
@@ -121,7 +166,7 @@ export class AttestationRepository {
     tx?: DbClient,
   ): Promise<ReadAttestation[]> {
     const attestations = await this.client(tx).attestation.findMany({
-      where: { idpBeneficiaire: beneficiaryIdp},
+      where: { idpBeneficiaire: beneficiaryIdp },
     });
     return attestations.map((attestation) =>
       this.toReadAttestation(attestation),

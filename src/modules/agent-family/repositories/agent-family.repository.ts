@@ -25,7 +25,7 @@ type ReadAgentFamilyRecord = Prisma.FamilleAgentGetPayload<{
 type AgentFamilyDeletionData = {
   familleAgent: {
     id: number;
-    carteSocialePath: string;
+    carteSocialePath: string | null;
     personne: {
       id: number;
       beneficiaire: { id: number; attestations: { id: number }[] } | null;
@@ -51,8 +51,10 @@ export class FamilleAgentRepository {
       prenom: agentFamily.personne.prenom,
       dateNaissance: agentFamily.personne.dateNaissance,
       sexe: Sexe[agentFamily.personne.sexe],
-      numConjoint: agentFamily.conjoint?.numConjoint ?? null,
-      numEnfant: agentFamily.enfant?.numEnfant ?? null,
+      numConjoint: agentFamily.conjoint
+        ? agentFamily.rangConjoint
+        : null,
+      numEnfant: agentFamily.enfant ? agentFamily.rangEnfant : null,
       carteSocialPath: agentFamily.carteSocialePath,
       agentMatricule: agentFamily.agentMatricule,
     };
@@ -72,7 +74,7 @@ export class FamilleAgentRepository {
     });
   }
 
-  async findCardById(id: number, tx?: DbClient): Promise<string> {
+  async findCardById(id: number, tx?: DbClient): Promise<string | null> {
     const AgentFamily = await this.client(tx).familleAgent.findFirstOrThrow({
       where: {
         id,
@@ -90,7 +92,7 @@ export class FamilleAgentRepository {
     id: number,
     action: DeletionAction,
     tx?: DbClient,
-  ): Promise<string> {
+  ): Promise<string | null> {
     const client = this.client(tx) as any;
     const data = (await client[type].findFirstOrThrow({
       where: { id },

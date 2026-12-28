@@ -3,7 +3,10 @@ import { PrismaService } from '../../../infrastructure/prisma/prisma.service.js'
 import type { Prisma } from '../../../generated/prisma/client.js';
 import type { DbClient } from '../../../infrastructure/prisma/db-client.type.js';
 import { Sexe } from '../../personne/personne.types.js';
-import type { ReadConjoint, CreateConjoint } from '../types/conjoint.types.js';
+import type {
+  ReadConjoint,
+  CreateConjointRecord,
+} from '../types/conjoint.types.js';
 import { HandlePrismaErrors } from '../../../common/decorators/handle-prisma-errors.decorator.js';
 import { SuppressionStatut } from '../../../generated/prisma/enums.js';
 
@@ -14,10 +17,6 @@ type ConjointWithFamilyPerson = Prisma.ConjointGetPayload<{
 type CreatedConjointWithFamily = Prisma.ConjointGetPayload<{
   include: { familleAgent: true };
 }>;
-
-type CreateConjointRecord = Omit<CreateConjoint, 'personne'> & {
-  id: number;
-};
 
 @Injectable()
 @HandlePrismaErrors()
@@ -37,7 +36,7 @@ export class ConjointRepository {
       prenom: personne.prenom,
       dateNaissance: personne.dateNaissance,
       sexe: Sexe[personne.sexe],
-      numConjoint: conjoint.numConjoint,
+      numConjoint: familleAgent.rangConjoint!,
       agentMatricule: familleAgent.agentMatricule,
       carteSocialePath: familleAgent.carteSocialePath,
     };
@@ -56,12 +55,17 @@ export class ConjointRepository {
     conjoint: CreateConjointRecord,
     tx?: DbClient,
   ): Promise<CreatedConjointWithFamily> {
-    const { id, agentMatricule, carteSocialePath } = conjoint;
+    const { id, agentMatricule, carteSocialePath, rangConjoint } = conjoint;
 
     return this.client(tx).conjoint.create({
       data: {
         familleAgent: {
-          create: { id, agentMatricule, carteSocialePath },
+          create: {
+            id,
+            agentMatricule,
+            rangConjoint,
+            carteSocialePath,
+          },
         },
       },
       include: { familleAgent: true },

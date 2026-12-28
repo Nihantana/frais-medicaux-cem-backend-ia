@@ -21,10 +21,16 @@ import { CreateServiceUseCase } from './use-cases/service.save.js';
 import { UpdateServiceUseCase } from './use-cases/service.update.js';
 import { ReadServiceUseCase } from './use-cases/service.read.js';
 import { DeleteOrganizationalStructureUseCase } from './use-cases/structure.delete.js';
+import { OrganizationalStructureImportController } from './organizational-structure-import.controller.js';
+import { OrganizationalStructureImportUseCase } from './use-cases/organizational-structure-import.js';
+import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
-  imports: [forwardRef(() => AgentModule), PrismaModule],
-  controllers: [StructureOrganisationnelleController],
+  imports: [forwardRef(() => AgentModule), PrismaModule, AuthModule],
+  controllers: [
+    StructureOrganisationnelleController,
+    OrganizationalStructureImportController,
+  ],
   providers: [
     StructureOrganisationnelleRepository,
     AgenceRepository,
@@ -44,6 +50,7 @@ import { DeleteOrganizationalStructureUseCase } from './use-cases/structure.dele
     UpdateServiceUseCase,
     ReadServiceUseCase,
     DeleteOrganizationalStructureUseCase,
+    OrganizationalStructureImportUseCase,
   ],
   exports: [ServiceRepository, StructureOrganisationnelleRepository],
 })

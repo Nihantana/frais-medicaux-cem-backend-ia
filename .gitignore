@@ -1,5 +1,4 @@
 private-data
-FRM_BACKEND_IA/dist-seed-jeu-test-ia
 test
 
 # Seed configuration and scripts
@@ -9,10 +8,6 @@ test
 
 # compiled output
 /dist
-/dist-demo
-/dist-seed-facturation
-/dist-seed-jeu-test-ia
-/dist-seed-soutenance
 /dist-seed-access-control
 /dist-seed-actes-plafonds
 /dist-seed-administrator
@@ -40,6 +35,15 @@ test
 !/test/agent/
 !/test/agent/*
 !/test/agent/agent.repository.spec.ts
+!/test/attestation/
+/test/attestation/*
+!/test/attestation/attestation.repository.spec.ts
+!/test/acte/
+/test/acte/*
+!/test/acte/acte-import.spec.ts
+!/test/beneficiary/
+/test/beneficiary/*
+!/test/beneficiary/beneficiary-import.spec.ts
 /keycloak
 # TypeScript build cache
 *.tsbuildinfo

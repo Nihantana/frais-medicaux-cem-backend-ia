@@ -36,6 +36,21 @@ export class AttestationResponseDto implements ReadAttestation {
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
 
+  @ApiProperty({ type: String, nullable: true })
+  creePar!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  creeParId!: number | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  decisionPar!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  decisionParId!: number | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateDecision!: Date | null;
+
   @ApiProperty({ enum: StatutAttestation })
   attestationStatut!: StatutAttestation;
 }

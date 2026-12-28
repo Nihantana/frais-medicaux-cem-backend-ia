@@ -9,8 +9,10 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Req,
   StreamableFile,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { DeleteAttestationUseCase } from './use-cases/attestation.delete.js';
 import { ReadAttestationUseCase } from './use-cases/attestation.read.js';
 import { ReviewAttestationUseCase } from './use-cases/attestation.review.js';
@@ -30,6 +32,7 @@ import {
   RequirePermissions,
   RequireResourcePermissions,
 } from '../auth/authorization.decorators.js';
+import type { RequeteAuthentifiee } from '../auth/auth.types.js';
 
 @Controller('attestations')
 @RequireResourcePermissions('attestations.read', 'attestations.write')
@@ -46,8 +49,15 @@ export class AttestationController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiCreatedResponse({ description: 'Attestation créée.' })
-  async create(@Body() dto: CreateAttestationDto): Promise<void> {
-    await this.attestationSaveUseCase.execute(dto);
+  async create(
+    @Body() dto: CreateAttestationDto,
+    @Req() request: Request & RequeteAuthentifiee,
+  ): Promise<void> {
+    await this.attestationSaveUseCase.execute(
+      dto,
+      request.user!.id,
+      request.user!.nom,
+    );
   }
 
   @Patch(':id')
@@ -64,16 +74,30 @@ export class AttestationController {
   @RequirePermissions('attestations.validate')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Attestation approuvée.' })
-  async approve(@Param('id', ParseIntPipe) id: number) {
-    await this.attestationReviewUseCase.approve(id);
+  async approve(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: Request & RequeteAuthentifiee,
+  ) {
+    await this.attestationReviewUseCase.approve(
+      id,
+      request.user!.id,
+      request.user!.nom,
+    );
   }
 
   @Patch(':id/rejection')
   @RequirePermissions('attestations.validate')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Attestation rejetée.' })
-  async reject(@Param('id', ParseIntPipe) id: number) {
-    await this.attestationReviewUseCase.reject(id);
+  async reject(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: Request & RequeteAuthentifiee,
+  ) {
+    await this.attestationReviewUseCase.reject(
+      id,
+      request.user!.id,
+      request.user!.nom,
+    );
   }
 
   @Delete(':id')
@@ -127,10 +151,10 @@ export class AttestationController {
   async download(
     @Param('id', ParseIntPipe) id: number,
   ): Promise<StreamableFile> {
-    const pdf = await this.attestationPreviewUseCase.download(id);
+    const { pdf, filename } = await this.attestationPreviewUseCase.download(id);
     return new StreamableFile(pdf, {
       type: 'application/pdf',
-      disposition: `attachment; filename="attestation-${id}.pdf"`,
+      disposition: `attachment; filename="${filename}"`,
     });
   }
 }

@@ -11,8 +11,8 @@ model Agent {
   matricule                Int                @unique
   email                    String?
   observationMatricule     String?            @map("observation_matricule")
-  carteProfessionnellePath String             @map("carte_professionnelle_path") @db.VarChar(100)
-  dateEntree               DateTime           @map("dt_entree")
+  carteProfessionnellePath String?            @map("carte_professionnelle_path") @db.VarChar(100)
+  dateEntree               DateTime?          @map("dt_entree")
   statutPEC                StatutPEC          @map("statut_pec")
   agentType                AgentType          @default(AGENT_ACTIF) @map("agent_type")
   suppressionStatut        SuppressionStatut?

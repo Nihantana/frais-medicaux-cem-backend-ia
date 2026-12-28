@@ -25,15 +25,17 @@ export class CreateProviderDto {
   @IsEnum(ProviderStatus)
   statut!: ProviderStatus;
 
-  @ApiProperty()
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  nif!: string;
+  nif?: string | null;
 
-  @ApiProperty()
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
   @IsString()
   @IsNotEmpty()
-  stat!: string;
+  stat?: string | null;
 
   @ApiProperty({ type: String, format: 'date', example: '2026-01-01' })
   @Type(() => Date)
@@ -94,17 +96,17 @@ export class UpdateProviderDto {
   @IsEnum(ProviderStatus)
   statut?: ProviderStatus;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  nif?: string;
+  nif?: string | null;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ nullable: true })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  stat?: string;
+  stat?: string | null;
 
   @ApiPropertyOptional({ type: String, format: 'date' })
   @IsOptional()

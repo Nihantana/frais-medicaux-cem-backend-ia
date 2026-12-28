@@ -18,8 +18,8 @@ export class AgentResponseDto implements AgentUseCaseTypes {
   @ApiProperty({ enum: StatutPEC })
   statutPEC!: StatutPEC;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateNaissance!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateNaissance!: Date | null;
 
   @ApiProperty({ enum: Sexe })
   sexe!: Sexe;
@@ -33,11 +33,11 @@ export class AgentResponseDto implements AgentUseCaseTypes {
   @ApiPropertyOptional({ type: String, nullable: true })
   observationMatricule?: string | null;
 
-  @ApiProperty()
-  carteProfessionnellePath!: string;
+  @ApiProperty({ type: String, nullable: true })
+  carteProfessionnellePath!: string | null;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateEntree!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateEntree!: Date | null;
 
   @ApiPropertyOptional({ type: String, nullable: true })
   fonction?: string | null;
@@ -71,11 +71,11 @@ class AgentDetailResponseDto {
   @ApiPropertyOptional({ type: String, nullable: true })
   observationMatricule?: string | null;
 
-  @ApiProperty()
-  carteProfessionnellePath!: string;
+  @ApiProperty({ type: String, nullable: true })
+  carteProfessionnellePath!: string | null;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateEntree!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateEntree!: Date | null;
 
   @ApiProperty({ enum: AgentType })
   agentType!: AgentType;
@@ -106,8 +106,8 @@ export class AgentDeletionRequestResponseDto implements ReadPersonneAgent {
   @ApiProperty()
   prenom!: string;
 
-  @ApiProperty({ type: String, format: 'date-time' })
-  dateNaissance!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  dateNaissance!: Date | null;
 
   @ApiProperty({ enum: Sexe })
   sexe!: Sexe;

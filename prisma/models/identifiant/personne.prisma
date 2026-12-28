@@ -8,9 +8,9 @@ enum Sexe {
 
 model Personne {
   id                Int                @id @default(autoincrement())
-  nom               String             @db.VarChar(25)
+  nom               String             @db.VarChar(100)
   prenom            String             @db.VarChar(100)
-  dateNaissance     DateTime           @map("dt_naissance")
+  dateNaissance     DateTime?          @map("dt_naissance")
   sexe              Sexe
   suppressionStatut SuppressionStatut?
 

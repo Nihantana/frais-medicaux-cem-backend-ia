@@ -11,9 +11,7 @@ import type {
   FamilleData,
   AgentData,
 } from '../types/attestation.types.js';
-import {
-  BackOfficeFrontOffice,
-} from '../types/attestation.types.js';
+import { BackOfficeFrontOffice } from '../types/attestation.types.js';
 import type { CreateAttestationUseCaseType } from '../types/attestation.use-case.types.js';
 import { AttestationPdfService } from '../services/attesatation-pdf.service.js';
 import { CodeFamille } from '../../beneficiary/types/idp.types.js';
@@ -32,7 +30,11 @@ export class SaveAttestationUseCase {
     private readonly attestationRepository: AttestationRepository,
   ) {}
 
-  async execute(input: CreateAttestationUseCaseType): Promise<void> {
+  async execute(
+    input: CreateAttestationUseCaseType,
+    creeParId: number,
+    creePar: string,
+  ): Promise<void> {
     let attestationPath: string | null = null;
 
     await this.prisma
@@ -93,6 +95,8 @@ export class SaveAttestationUseCase {
             };
             const newAttestation = await this.attestationRepository.create(
               {
+                creeParId,
+                creePar,
                 attestationPath: null,
                 naturePrestation: input.naturePrestation,
                 servicePrestataire: input.servicePrestataire,
@@ -139,6 +143,8 @@ export class SaveAttestationUseCase {
             };
             const newAttestation = await this.attestationRepository.create(
               {
+                creeParId,
+                creePar,
                 attestationPath: null,
                 naturePrestation: input.naturePrestation,
                 servicePrestataire: input.servicePrestataire,
