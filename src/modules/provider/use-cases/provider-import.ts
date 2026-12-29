@@ -78,6 +78,9 @@ const REQUIRED_COLUMNS = [
   'Statut (Public/Privé)',
   'Date Début Convention',
   'Date Fin Convention',
+  'Échéances de renouvellement',
+  'Échéances de résiliation',
+  'Obs',
 ];
 
 function normalize(value: string): string {
