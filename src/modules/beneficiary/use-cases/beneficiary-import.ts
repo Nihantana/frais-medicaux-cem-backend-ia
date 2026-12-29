@@ -14,6 +14,7 @@ import {
 import type { DbClient } from '../../../infrastructure/prisma/db-client.type.js';
 import { FileStorageService } from '../../../infrastructure/storage/file-storage.service.js';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service.js';
+import type { Prisma } from '../../../generated/prisma/client.js';
 import { CodeFamille } from '../types/idp.types.js';
 
 type ImportStatus = 'A_IMPORTER' | 'DEJA_PRESENT' | 'BLOQUE';
@@ -267,6 +268,25 @@ export class BeneficiaryImportUseCase {
             await transaction.agent.update({
               where: { matricule: candidate.matricule! },
               data: { carteProfessionnellePath: candidate.photoPath },
+            });
+            photosAssociees++;
+          }
+          crees++;
+          continue;
+        }
+
+        if (candidate.personneId !== null) {
+          await transaction.beneficiaire.create({
+            data: {
+              id: candidate.personneId,
+              idp: candidate.idp,
+              observationIDP: candidate.observationIDP,
+            },
+          });
+          if (candidate.photoPath && !candidate.photoPathExistant) {
+            await transaction.familleAgent.update({
+              where: { id: candidate.personneId },
+              data: { carteSocialePath: candidate.photoPath },
             });
             photosAssociees++;
           }
@@ -539,6 +559,53 @@ export class BeneficiaryImportUseCase {
         beneficiary,
       ]),
     );
+    const familyRankFilters: Prisma.FamilleAgentWhereInput[] = [];
+    for (const candidate of candidates) {
+      if (
+        candidate.matricule === null ||
+        candidate.idpParts === null ||
+        candidate.codeFamille === null ||
+        candidate.codeFamille === CodeFamille.AGENT ||
+        beneficiaryByIdp.has(candidate.idp)
+      ) {
+        continue;
+      }
+      familyRankFilters.push(
+        candidate.codeFamille === CodeFamille.CONJOINT
+          ? {
+              agentMatricule: candidate.matricule,
+              rangConjoint: candidate.idpParts.rang,
+            }
+          : {
+              agentMatricule: candidate.matricule,
+              rangEnfant: candidate.idpParts.rang,
+            },
+      );
+    }
+    const existingFamilyMembers =
+      familyRankFilters.length > 0
+        ? await client.familleAgent.findMany({
+            where: { OR: familyRankFilters },
+            select: {
+              id: true,
+              agentMatricule: true,
+              rangConjoint: true,
+              rangEnfant: true,
+              carteSocialePath: true,
+              conjoint: { select: { id: true } },
+              enfant: { select: { id: true } },
+              personne: {
+                select: {
+                  nom: true,
+                  prenom: true,
+                  dateNaissance: true,
+                  sexe: true,
+                  beneficiaire: { select: { idp: true } },
+                },
+              },
+            },
+          })
+        : [];
 
     const professionalPhotoNames = candidates
       .filter(
@@ -614,12 +681,62 @@ export class BeneficiaryImportUseCase {
             : (existing.personne.familleAgent?.carteSocialePath ?? null);
         preview.statut = 'DEJA_PRESENT';
       } else {
-        candidate.personneId =
-          codeFamille === CodeFamille.AGENT ? agent.id : null;
-        candidate.photoPathExistant =
-          codeFamille === CodeFamille.AGENT
-            ? agent.carteProfessionnellePath
-            : null;
+        if (codeFamille === CodeFamille.AGENT) {
+          candidate.personneId = agent.id;
+          candidate.photoPathExistant = agent.carteProfessionnellePath;
+        } else {
+          const familyMember = existingFamilyMembers.find(
+            (member) =>
+              member.agentMatricule === matricule &&
+              (codeFamille === CodeFamille.CONJOINT
+                ? member.rangConjoint === candidate.idpParts!.rang
+                : member.rangEnfant === candidate.idpParts!.rang),
+          );
+          if (familyMember) {
+            const correctType =
+              codeFamille === CodeFamille.CONJOINT
+                ? familyMember.conjoint !== null &&
+                  familyMember.enfant === null
+                : familyMember.enfant !== null &&
+                  familyMember.conjoint === null;
+            const sameIdentity =
+              familyMember.personne.nom === preview.nom &&
+              familyMember.personne.prenom === preview.prenom &&
+              familyMember.personne.sexe === candidate.sexe &&
+              (familyMember.personne.dateNaissance === null ||
+              candidate.dateNaissance === null
+                ? familyMember.personne.dateNaissance ===
+                  candidate.dateNaissance
+                : familyMember.personne.dateNaissance
+                      .toISOString()
+                      .slice(0, 10) ===
+                  candidate.dateNaissance.toISOString().slice(0, 10));
+            const existingIdp = familyMember.personne.beneficiaire?.idp;
+            if (!correctType) {
+              preview.erreurs.push(
+                `Le rang ${candidate.idpParts!.rang} de l’agent ${matricule} est déjà occupé par une structure familiale incompatible.`,
+              );
+              preview.statut = 'BLOQUE';
+              continue;
+            }
+            if (existingIdp) {
+              preview.erreurs.push(
+                `Le rang ${candidate.idpParts!.rang} de l’agent ${matricule} est déjà lié à l’IDP « ${existingIdp} ».`,
+              );
+              preview.statut = 'BLOQUE';
+              continue;
+            }
+            if (!sameIdentity) {
+              preview.erreurs.push(
+                `Le rang ${candidate.idpParts!.rang} de l’agent ${matricule} correspond à une personne dont l’identité diffère de la ligne importée.`,
+              );
+              preview.statut = 'BLOQUE';
+              continue;
+            }
+            candidate.personneId = familyMember.id;
+            candidate.photoPathExistant = familyMember.carteSocialePath;
+          }
+        }
         preview.statut = 'A_IMPORTER';
       }
     }

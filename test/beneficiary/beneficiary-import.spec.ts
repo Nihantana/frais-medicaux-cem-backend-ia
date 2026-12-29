@@ -43,6 +43,7 @@ function workbookBufferWithExtraSheet(...rows: unknown[][]): Buffer {
 function setup(options?: {
   agentRows?: unknown[];
   beneficiaryRows?: unknown[];
+  familyRows?: unknown[];
   professionalPhotos?: Record<string, string[]>;
   socialPhotos?: Record<string, string[]>;
 }) {
@@ -78,6 +79,7 @@ function setup(options?: {
       create: vi.fn().mockResolvedValue(undefined),
     },
     familleAgent: {
+      findMany: vi.fn().mockResolvedValue(options?.familyRows ?? []),
       update: vi.fn().mockResolvedValue(undefined),
     },
   };
@@ -294,6 +296,86 @@ describe('BeneficiaryImportUseCase', () => {
         observationIDP: null,
       },
     });
+  });
+
+  it('links an imported IDP to an existing matching family member by rank', async () => {
+    const existingSpouseId = 777;
+    const { importer, transaction } = setup({
+      familyRows: [
+        {
+          id: existingSpouseId,
+          agentMatricule: 114,
+          rangConjoint: 1,
+          rangEnfant: null,
+          carteSocialePath: null,
+          conjoint: { id: existingSpouseId },
+          enfant: null,
+          personne: {
+            nom: 'RASOAMIHAJA',
+            prenom: 'Perle',
+            dateNaissance: new Date('1968-06-05T00:00:00.000Z'),
+            sexe: 'FEMININ',
+            beneficiaire: null,
+          },
+        },
+      ],
+    });
+    const buffer = workbookBuffer(spouseRow);
+    const preview = await importer.preview(buffer, 'base-idp.xlsx');
+
+    expect(preview.lignes[0]).toMatchObject({
+      statut: 'A_IMPORTER',
+      erreurs: [],
+    });
+    await importer.apply(buffer, 'base-idp.xlsx', preview.sha256);
+
+    expect(transaction.beneficiaire.create).toHaveBeenCalledWith({
+      data: {
+        id: existingSpouseId,
+        idp: '114CJT01',
+        observationIDP: null,
+      },
+    });
+    expect(transaction.personne.create).not.toHaveBeenCalled();
+    expect(transaction.conjoint.create).not.toHaveBeenCalled();
+  });
+
+  it('blocks an occupied family rank when the identity does not match', async () => {
+    const { importer, transaction } = setup({
+      familyRows: [
+        {
+          id: 777,
+          agentMatricule: 114,
+          rangConjoint: 1,
+          rangEnfant: null,
+          carteSocialePath: null,
+          conjoint: { id: 777 },
+          enfant: null,
+          personne: {
+            nom: 'AUTRE',
+            prenom: 'Personne',
+            dateNaissance: new Date('1968-06-05T00:00:00.000Z'),
+            sexe: 'FEMININ',
+            beneficiaire: null,
+          },
+        },
+      ],
+    });
+    const buffer = workbookBuffer(spouseRow);
+    const preview = await importer.preview(buffer, 'base-idp.xlsx');
+
+    expect(preview.lignes[0]).toMatchObject({
+      statut: 'BLOQUE',
+      erreurs: [
+        'Le rang 1 de l’agent 114 correspond à une personne dont l’identité diffère de la ligne importée.',
+      ],
+    });
+    await expect(
+      importer.apply(buffer, 'base-idp.xlsx', preview.sha256),
+    ).rejects.toThrow(
+      'Les données ou référentiels ont changé depuis la prévisualisation. Relancez l’analyse.',
+    );
+    expect(transaction.conjoint.create).not.toHaveBeenCalled();
   });
 
   it('creates a child with the source IDP and allows an empty birth date', async () => {
