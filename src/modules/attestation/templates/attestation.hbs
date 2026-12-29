@@ -18,10 +18,10 @@ html, body { margin: 0; padding: 0; }
     <div class="pt-4 flex flex-col">
       <div id="cem-introduction" class="flex flex-col items-center w-[100mm]">
         <img src="{{logoCem}}" alt="cem logo" class="h-16 w-48" />
-        <h3 class="text-sm font-bold text-center leading-6 mt-3">
-          DIRECTION DES RESSOURCES HUMAINES <br />
-          Service des Affaires Sociale <br />
-          et Communication Interne
+        <h3 class="mt-3 text-base font-bold text-center leading-7">
+          DIRECTION DES RESSOURCES HUMAINES
+          <span class="block">Chargé de mission</span>
+          <span class="block">Besoins individuels et sociaux des salariés</span>
         </h3>
       </div>
 
@@ -32,9 +32,9 @@ html, body { margin: 0; padding: 0; }
       </h1>
     </div>
 
-    <div id="image_carte" class="h-84 w-64 shrink-0 bg-gray-300 border-gray-300 rounded-2xl overflow-hidden">
+    <div id="image_carte" class="h-[102mm] w-[66mm] shrink-0 overflow-hidden rounded-xl border border-gray-400 bg-gray-100 shadow-sm">
       {{#if image}}
-      <img src="{{image}}" alt="photo" class="w-full h-full object-cover" />
+      <img src="{{image}}" alt="photo" class="h-full w-full object-contain" />
       {{/if}}
     </div>
   </div>
