@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  MinLength,
   Matches,
 } from 'class-validator';
 
@@ -24,6 +25,11 @@ export class CreerUtilisateurDto {
   @Transform(nettoyerEmail)
   @IsEmail({}, { message: 'L’adresse email est invalide.' })
   email!: string;
+
+  @IsString({ message: 'Le mot de passe doit être une chaîne.' })
+  @IsNotEmpty({ message: 'Le mot de passe initial est obligatoire.' })
+  @MinLength(8, { message: 'Le mot de passe doit contenir au moins 8 caractères.' })
+  motDePasse!: string;
 
   @IsOptional()
   @IsArray({ message: 'roles doit être un tableau.' })

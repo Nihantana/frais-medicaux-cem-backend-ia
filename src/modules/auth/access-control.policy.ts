@@ -8,6 +8,7 @@ export const ACCESS_PERMISSIONS = {
   attestationsRead: 'attestations.read',
   attestationsWrite: 'attestations.write',
   attestationsValidate: 'attestations.validate',
+  attestationsReporting: 'attestations.reporting',
   invoicesRead: 'invoices.read',
   invoicesWrite: 'invoices.write',
   invoicesValidate: 'invoices.validate',
@@ -75,6 +76,10 @@ export const ACCESS_PERMISSION_DEFINITIONS: readonly {
   {
     code: ACCESS_PERMISSIONS.attestationsValidate,
     libelle: 'Valider les prises en charge',
+  },
+  {
+    code: ACCESS_PERMISSIONS.attestationsReporting,
+    libelle: 'Consulter les statistiques des prises en charge',
   },
   { code: ACCESS_PERMISSIONS.invoicesRead, libelle: 'Consulter le T5' },
   { code: ACCESS_PERMISSIONS.invoicesWrite, libelle: 'Saisir le T5' },
@@ -187,8 +192,7 @@ export const ACCESS_ROLE_DEFINITIONS = [
     libelle: 'Assistant',
     permissions: [
       ...T1_T3_READ,
-      ACCESS_PERMISSIONS.attestationsRead,
-      ACCESS_PERMISSIONS.attestationsWrite,
+      ...T4_CREATE_AND_VALIDATE,
       ACCESS_PERMISSIONS.notificationsRead,
       ACCESS_PERMISSIONS.invoicesRead,
       ACCESS_PERMISSIONS.invoicesWrite,
@@ -246,6 +250,7 @@ export const ACCESS_ROLE_DEFINITIONS = [
       ACCESS_PERMISSIONS.beneficiariesWrite,
       ACCESS_PERMISSIONS.providersWrite,
       ...T4_CREATE_AND_VALIDATE,
+      ACCESS_PERMISSIONS.attestationsReporting,
       ACCESS_PERMISSIONS.notificationsRead,
       ACCESS_PERMISSIONS.invoicesRead,
       ACCESS_PERMISSIONS.invoicesValidate,
@@ -259,8 +264,8 @@ export const ACCESS_ROLE_DEFINITIONS = [
     libelle: 'DRH / Responsable',
     permissions: [
       ...T1_T3_READ,
-      ACCESS_PERMISSIONS.attestationsRead,
-      ACCESS_PERMISSIONS.attestationsValidate,
+      ...T4_CREATE_AND_VALIDATE,
+      ACCESS_PERMISSIONS.attestationsReporting,
       ACCESS_PERMISSIONS.notificationsRead,
       ACCESS_PERMISSIONS.invoicesRead,
       ACCESS_PERMISSIONS.followUpRead,

@@ -11,6 +11,9 @@ export class UtilisateurResponseDto {
 
   @ApiProperty({ type: [String] })
   roles!: string[];
+
+  @ApiProperty()
+  mustChangePassword!: boolean;
 }
 
 export class UtilisateurReponseAvecMessageDto {

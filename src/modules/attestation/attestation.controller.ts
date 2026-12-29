@@ -10,9 +10,11 @@ import {
   Patch,
   Post,
   Req,
+  Query,
+  Res,
   StreamableFile,
 } from '@nestjs/common';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { DeleteAttestationUseCase } from './use-cases/attestation.delete.js';
 import { ReadAttestationUseCase } from './use-cases/attestation.read.js';
 import { ReviewAttestationUseCase } from './use-cases/attestation.review.js';
@@ -33,6 +35,8 @@ import {
   RequireResourcePermissions,
 } from '../auth/authorization.decorators.js';
 import type { RequeteAuthentifiee } from '../auth/auth.types.js';
+import { AttestationStatisticsQueryDto } from './dtos/attestation-statistics.dto.js';
+import { AttestationStatisticsService } from './attestation-statistics.service.js';
 
 @Controller('attestations')
 @RequireResourcePermissions('attestations.read', 'attestations.write')
@@ -44,7 +48,27 @@ export class AttestationController {
     private readonly attestationSaveUseCase: SaveAttestationUseCase,
     private readonly attestationUpdateUseCase: UpdateAttestationUseCase,
     private readonly attestationPreviewUseCase: PreviewAttestation,
+    private readonly statistics: AttestationStatisticsService,
   ) {}
+
+  @Get('statistics')
+  @RequirePermissions('attestations.reporting')
+  @ApiOkResponse()
+  statisticsData(@Query() query: AttestationStatisticsQueryDto) {
+    return this.statistics.obtenir(query);
+  }
+
+  @Get('statistics/export')
+  @RequirePermissions('attestations.reporting')
+  async exportStatistics(
+    @Query() query: AttestationStatisticsQueryDto,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const workbook = await this.statistics.exporter(query);
+    response.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    response.setHeader('Content-Disposition', 'attachment; filename="statistiques-prises-en-charge.xlsx"');
+    return new StreamableFile(workbook);
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)

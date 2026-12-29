@@ -4,6 +4,7 @@ export interface UtilisateurAuthentifie {
   email: string;
   roles: string[];
   hasPhoto: boolean;
+  mustChangePassword: boolean;
 }
 
 export interface RequeteAuthentifiee {

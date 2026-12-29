@@ -31,6 +31,13 @@ export class ReviewAttestationUseCase {
     decisionParId: number,
     decisionPar: string,
   ) {
+    const attestation =
+      await this.attestationRepository.findById(attestationId);
+    if (attestation.creeParId === decisionParId) {
+      throw new ForbiddenException(
+        'Vous ne pouvez pas rejeter une prise en charge que vous avez initiée.',
+      );
+    }
     await this.attestationRepository.updateStatus(
       attestationId,
       'REFUSEE',

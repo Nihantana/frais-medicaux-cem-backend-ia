@@ -64,6 +64,10 @@ const validators = {
   TRANSACTION_MAX_WAIT: num({ default: 10000 }),
   TRANSACTION_TIMEOUT: num({ default: 10000 }),
 
+  AUTH_JWT_SECRET: str({
+    default: 'change-this-development-secret-before-production',
+  }),
+  AUTH_JWT_EXPIRES_IN: str({ default: '8h' }),
   KEYCLOAK_ISSUER_URL: str({ default: 'http://localhost:8080/realms/cem' }),
   KEYCLOAK_AUDIENCE: str({ default: 'cem-frontend' }),
   KEYCLOAK_JWKS_URL: str({

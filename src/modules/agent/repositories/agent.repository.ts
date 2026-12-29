@@ -110,6 +110,7 @@ export class AgentRepository {
   ): Promise<ReadPersonneAgent[]> {
     const terms = name.trim().split(/\s+/).filter(Boolean);
     if (terms.length === 0) return [];
+    const matricule = /^\d+$/.test(name) ? Number(name) : null;
 
     return this.findManyWithPersonne(
       {
@@ -117,6 +118,7 @@ export class AgentRepository {
           OR: [
             { personne: { nom: { contains: term, mode: 'insensitive' } } },
             { personne: { prenom: { contains: term, mode: 'insensitive' } } },
+            ...(matricule === null ? [] : [{ matricule }]),
           ],
         })),
       },

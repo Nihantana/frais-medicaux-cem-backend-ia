@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import * as argon2 from 'argon2';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service.js';
 import {
@@ -20,6 +21,7 @@ const UTILISATEUR_SELECT = {
   id: true,
   nom: true,
   email: true,
+  mustChangePassword: true,
   rolesAssignees: {
     select: { role: { select: { code: true, libelle: true } } },
     orderBy: { role: { code: 'asc' } },
@@ -63,6 +65,8 @@ export class UtilisateurService {
       data: {
         nom: donnees.nom,
         email: donnees.email,
+        passwordHash: await argon2.hash(donnees.motDePasse),
+        mustChangePassword: true,
         rolesAssignees: {
           create: roles.map((role) => ({ roleId: role.id })),
         },
@@ -364,12 +368,14 @@ export class UtilisateurService {
     id: number;
     nom: string;
     email: string | null;
+    mustChangePassword: boolean;
     rolesAssignees: { role: { code: string; libelle: string } }[];
   }) {
     return {
       id: utilisateur.id,
       nom: utilisateur.nom,
       email: utilisateur.email,
+      mustChangePassword: utilisateur.mustChangePassword,
       roles: utilisateur.rolesAssignees.map(({ role }) => role.code),
     };
   }

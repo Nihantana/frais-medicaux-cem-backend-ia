@@ -13,6 +13,7 @@ const UTILISATEUR_PROFIL = {
   nom: true,
   email: true,
   photoPath: true,
+  mustChangePassword: true,
   rolesAssignees: { select: { role: { select: { code: true } } } },
 } as const;
 
@@ -90,6 +91,7 @@ export class ProfileService {
     nom: string;
     email: string | null;
     photoPath: string | null;
+    mustChangePassword: boolean;
     rolesAssignees: { role: { code: string } }[];
   }): UtilisateurAuthentifie {
     if (utilisateur.email === null) {
@@ -101,6 +103,7 @@ export class ProfileService {
       email: utilisateur.email,
       roles: utilisateur.rolesAssignees.map(({ role }) => role.code),
       hasPhoto: utilisateur.photoPath !== null,
+      mustChangePassword: utilisateur.mustChangePassword,
     };
   }
 }

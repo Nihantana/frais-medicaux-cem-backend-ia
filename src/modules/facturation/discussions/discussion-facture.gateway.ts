@@ -8,7 +8,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
-import { KeycloakAuthService } from '../../auth/keycloak-auth.service.js';
+import { LocalAuthService } from '../../auth/local-auth.service.js';
 import type { MessageDiscussionVue } from './discussion-facture.service.js';
 
 type RejoindreDiscussion = { factureId: number };
@@ -20,7 +20,7 @@ export class DiscussionFactureGateway {
   @WebSocketServer()
   private server!: Server;
 
-  constructor(private readonly authentification: KeycloakAuthService) {}
+  constructor(private readonly authentification: LocalAuthService) {}
 
   async handleConnection(client: Socket): Promise<void> {
     const token = client.handshake.auth.token;

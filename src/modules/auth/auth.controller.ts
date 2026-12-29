@@ -29,7 +29,11 @@ import type { RequeteAuthentifiee } from './auth.types.js';
 import { AuthorizationService } from './authorization.service.js';
 import { KeycloakAuthGuard } from './keycloak-auth.guard.js';
 import { ProfileService } from './profile.service.js';
-import { ModifierProfilDto } from './dtos/modifier-profil.dto.js';
+import {
+  ChangerMotDePasseDto,
+  ModifierProfilDto,
+} from './dtos/modifier-profil.dto.js';
+import { LocalAuthService } from './local-auth.service.js';
 import { ImageUploadInterceptor } from '../../common/interceptors/image-upload.interceptor.js';
 import { createImageFilePipe } from '../../common/pipes/image-file.pipe.js';
 import { extname } from 'node:path';
@@ -48,6 +52,7 @@ export class AuthController {
   constructor(
     private readonly profile: ProfileService,
     private readonly authorization: AuthorizationService,
+    private readonly auth: LocalAuthService,
   ) {}
 
   @Get('me')
@@ -55,6 +60,27 @@ export class AuthController {
   @ApiOperation({ summary: "Retourner l'utilisateur connecté" })
   me(@Req() request: Request & RequeteAuthentifiee) {
     return request.user;
+  }
+
+  @Patch('me/password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  @ApiOperation({ summary: "Modifier le mot de passe de l'utilisateur connecté" })
+  async changerMotDePasse(
+    @Req() request: Request & RequeteAuthentifiee,
+    @Body() donnees: ChangerMotDePasseDto,
+  ): Promise<void> {
+    await this.auth.changerMotDePasse(
+      request.user!.id,
+      donnees.motDePasseActuel,
+      donnees.nouveauMotDePasse,
+    );
   }
 
   @Get('me/permissions')

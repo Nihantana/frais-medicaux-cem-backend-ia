@@ -8,7 +8,7 @@ import {
 import type { Request } from 'express';
 import { PrismaService } from '../../../infrastructure/prisma/prisma.service.js';
 import { AuthorizationService } from '../../auth/authorization.service.js';
-import { KeycloakAuthService } from '../../auth/keycloak-auth.service.js';
+import { LocalAuthService } from '../../auth/local-auth.service.js';
 
 interface RequeteAvecUtilisateur extends Request {
   user?: { id: number; permissions: readonly string[] };
@@ -19,7 +19,7 @@ export class FactureRoleGuard implements CanActivate {
   constructor(
     private readonly prisma: PrismaService,
     private readonly authorization: AuthorizationService,
-    @Optional() private readonly auth?: KeycloakAuthService,
+    @Optional() private readonly auth?: LocalAuthService,
   ) {}
 
   async canActivate(contexte: ExecutionContext): Promise<boolean> {

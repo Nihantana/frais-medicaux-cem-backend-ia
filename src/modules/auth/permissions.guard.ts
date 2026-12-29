@@ -15,14 +15,14 @@ import {
   PERMISSIONS_RESSOURCE_REQUISES,
   type PermissionsRessource,
 } from './authorization.decorators.js';
-import { KeycloakAuthService } from './keycloak-auth.service.js';
+import { LocalAuthService } from './local-auth.service.js';
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly authorization: AuthorizationService,
-    private readonly auth: KeycloakAuthService,
+    private readonly auth: LocalAuthService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -64,6 +64,16 @@ export class PermissionsGuard implements CanActivate {
         throw new UnauthorizedException('Le jeton Bearer est vide.');
       }
       request.user = await this.auth.authentifier(token);
+    }
+
+    if (
+      request.user.mustChangePassword &&
+      request.path !== '/auth/me' &&
+      request.path !== '/auth/me/password'
+    ) {
+      throw new ForbiddenException(
+        'Vous devez modifier votre mot de passe avant de continuer.',
+      );
     }
 
     const permissions = await this.authorization.obtenirPermissions(

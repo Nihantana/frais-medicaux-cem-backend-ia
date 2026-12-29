@@ -2,8 +2,9 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { PrismaModule } from '../../infrastructure/prisma/prisma.module.js';
 import { AuthController } from './auth.controller.js';
+import { LoginController } from './login.controller.js';
+import { LocalAuthService } from './local-auth.service.js';
 import { KeycloakAuthGuard } from './keycloak-auth.guard.js';
-import { KeycloakAuthService } from './keycloak-auth.service.js';
 import { AuthorizationService } from './authorization.service.js';
 import { PermissionsGuard } from './permissions.guard.js';
 import { RolesGuard } from './roles.guard.js';
@@ -12,10 +13,10 @@ import { ProfileService } from './profile.service.js';
 
 @Module({
   imports: [PrismaModule, StorageModule],
-  controllers: [AuthController],
+  controllers: [AuthController, LoginController],
   providers: [
     ProfileService,
-    KeycloakAuthService,
+    LocalAuthService,
     KeycloakAuthGuard,
     AuthorizationService,
     PermissionsGuard,
@@ -23,8 +24,8 @@ import { ProfileService } from './profile.service.js';
     RolesGuard,
   ],
   exports: [
+    LocalAuthService,
     KeycloakAuthGuard,
-    KeycloakAuthService,
     AuthorizationService,
     PermissionsGuard,
     RolesGuard,

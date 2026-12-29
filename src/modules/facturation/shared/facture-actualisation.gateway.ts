@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 import { AuthorizationService } from '../../auth/authorization.service.js';
-import { KeycloakAuthService } from '../../auth/keycloak-auth.service.js';
+import { LocalAuthService } from '../../auth/local-auth.service.js';
 import type { StatutFacture } from '../../../generated/prisma/enums.js';
 
 const SALLE_FACTURES = 'factures';
@@ -20,7 +20,7 @@ export class FactureActualisationGateway {
   private server!: Server;
 
   constructor(
-    private readonly authentification: KeycloakAuthService,
+    private readonly authentification: LocalAuthService,
     private readonly authorization: AuthorizationService,
   ) {}
 
