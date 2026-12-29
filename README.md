@@ -182,6 +182,10 @@ préfixes sont :
 | Structures organisationnelles | `/organizational-structures` |
 | Factures                 | `/factures`                  |
 | États de paie            | `/paies`                     |
+
+Une attestation de prise en charge ne peut être approuvée que par un utilisateur
+différent de celui qui l’a initiée. La règle est vérifiée par l’API et signalée
+dans l’interface de validation.
 | Assistant global         | `/assistant`                 |
 | Audit et sessions        | `/audit`                     |
 | Utilisateurs             | `/utilisateurs`              |

@@ -38,6 +38,7 @@ test
 !/test/attestation/
 /test/attestation/*
 !/test/attestation/attestation.repository.spec.ts
+!/test/attestation/attestation.review.spec.ts
 !/test/acte/
 /test/acte/*
 !/test/acte/acte-import.spec.ts
